@@ -70,7 +70,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 **Safety.** The guide is told never to send anyone near wires, under branches or backwards. Its word check can miss some.
 
-**Built and planned.** All of this is built and ran in a browser without the real models. An earlier version ran with them on a test video. Not tested yet: a visit's film with the real model, the height on a real iPhone or against a known height, and real emails. Companies are added in a settings file, not on a sign-up page.
+**Built and planned.** All of this is built and ran in a browser without real models. An earlier one ran with them on a test video. Not tested yet: a visit's film with the real model, height on a real iPhone or a known tree, and real emails.
 
 **What the first test showed.** We ran two OpenAI models on 30 real photos and 12 pictures from a walk around one tree. Both found all 12 sets of wires, a small sample. Neither passed every limit we set in advance: the live one wrongly said the whole tree was in view in all 12 walk pictures. So the owner checks the film. We also filmed office plants on our own iPhone, with an earlier version, and it worked. Not tested yet: a real tree on a phone, thin wires in leaves, or any real customer.
 
@@ -78,7 +78,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 **$30 a month for the owner, free for his customer** *(assumption)*. Neither owner was asked what a saved drive is worth. T1 won't pay "100 a month for another app" (08:23). T2's "couple hundred a month" was for stopping bad removals (07:55).
 
-**The first ten** *(assumption)*. We start with the two owners from the calls. T2's condition: "show me it working on our jobs first" (07:55). So for a month the owner sends each new removal to the page and still drives out before he approves. We compare the film and its price with what he finds, then ask for an introduction to the next owner.
+**The first ten** *(assumption)*. We add each company ourselves, because the price depends on its own rates. Self sign-up comes later, once companies pay. We start with the two owners from the calls. T2's condition: "show me it working on our jobs first" (07:55). So for a month the owner sends each new removal to the page and still drives out before he approves. We compare the film and its price with what he finds, then ask for an introduction to the next owner.
 
 ## 6. How we would know it works
 
