@@ -1,0 +1,11 @@
+[
+  {"id": "job", "name": "Job", "icon": "saw", "points": 5, "spoken": true, "hint": "does the customer want the tree removed, or only trimmed?", "ask": {"he": "להוריד את כל העץ, או רק לגזום?", "en": "Do you want the tree removed, or only trimmed?"}},
+  {"id": "size", "name": "Tree height", "icon": "tree", "points": 15, "hint": "the whole tree from the ground to the top; choose the closest height by a door, fence, house or person; without one, choose your best guess with sure: false", "ask": {"he": "הראו לי את כל העץ, מהקרקע ועד הצמרת.", "en": "Show me the whole tree, from the ground to the top."}},
+  {"id": "wires", "name": "Wires", "icon": "wire", "points": 15, "hint": "wires near the tree, filmed from where they stand", "ask": {"he": "מהמקום שבו אתם עומדים, הראו לי אם יש חוטי חשמל ליד העץ.", "en": "From where you stand, show me any wires near the tree."}},
+  {"id": "under", "name": "Under it", "icon": "house", "points": 15, "hint": "a house, pool or fence that the tree could hit", "ask": {"he": "הראו לי מה יש מתחת לעץ ומסביב.", "en": "Show me what's under the tree and around it."}},
+  {"id": "trunk", "name": "Trunk", "icon": "trunk", "points": 15, "hint": "the trunk and its base, zoomed in: rot, hollow or dead wood", "ask": {"he": "כוונו אל הגזע, והתקרבו בעזרת הזום.", "en": "Point at the trunk, and zoom in."}},
+  {"id": "access", "name": "Truck access", "icon": "gate", "points": 15, "hint": "the gate or driveway: can a truck or a small loader reach the tree?", "ask": {"he": "הראו לי את הכניסה לחצר. משאית יכולה להגיע לעץ?", "en": "Show me the way in. Can a truck get to the tree?"}},
+  {"id": "drag", "name": "Slope and distance", "icon": "path", "points": 10, "hint": "the ground from the tree to the street: how far and is it sloped?", "ask": {"he": "הראו לי את הדרך מהעץ לרחוב. היא ארוכה, או בשיפוע?", "en": "Show me the way from the tree to the street. Is it long or sloped?"}},
+  {"id": "stump", "name": "Stump", "icon": "stump", "points": 5, "spoken": true, "hint": "should the stump be ground out?", "ask": {"he": "לטחון גם את הגדם?", "en": "Should we grind out the stump too?"}},
+  {"id": "haul", "name": "Wood and chips", "icon": "wood", "points": 5, "spoken": true, "hint": "should the wood and chips be taken away?", "ask": {"he": "לקחת את העצים והגזם?", "en": "Should we take the wood and chips away?"}}
+]

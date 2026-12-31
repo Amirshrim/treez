@@ -33,9 +33,10 @@ function drawFilm(job, card) {
 
 // Draws one job. The film is drawn once, so it keeps its place when he changes an answer
 function openJob(job, card) {
-  make('h2', `${job.name}, ${job.thing}`, card);
-  make('p', `${[job.address, job.phone, job.email].filter(Boolean).join(' · ')}. The film covers ${job.score}% of what we need.`, card, { className: 'soft' });
+  make('h2', job.name, card);
+  make('p', `${[job.address, job.phone, job.email].filter(Boolean).join(' · ')}. The film shows ${job.score}% of what we need.`, card, { className: 'soft' });
   const video = job.has_video ? drawFilm(job, card) : null;
+  if (!video) make('p', 'The film itself is not here, only what was noted.', card, { className: 'soft' });
   drawJob(job, make('div', undefined, card, { style: 'display:grid;gap:16px' }), video);
 }
 
@@ -49,10 +50,9 @@ function drawJob(job, card, video) {
     if (item?.picture) make('img', undefined, row, { src: item.picture, alt: 'What the customer filmed' }); else make('i', '–', row);
     const side = make('div', undefined, row);
     make('b', job.labels[name], side);
-    if (item?.seen && item.seen !== job.answers[name] && item.answer === job.answers[name]) make('small', `The AI thinks: ${item.seen}, not sure`, side);
+    if (item?.seen && item.seen !== 'None' && item.seen !== job.answers[name] && item.answer === job.answers[name]) make('small', `The AI thinks: ${item.seen}, not sure`, side);
     make('small', item?.note || (name === 'crane' ? 'Yours to decide' : 'Not filmed'), side, { dir: 'auto' });
     if (item && video) make('button', `Watch at ${clock(item.second)}`, side, { className: 'at', type: 'button' }).onclick = () => { video.currentTime = Math.max(0, item.second - 2); video.play(); video.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-    if (!job.priced) continue;
     const pick = make('select', undefined, side);
     pick.setAttribute('aria-label', job.labels[name]);
     if (!job.answers[name]) make('option', 'Not answered', pick, { value: '' });
@@ -67,7 +67,7 @@ function drawJob(job, card, video) {
       label.append('I called the utility');
     }
   }
-  if (job.priced) drawPrices(job, card, video);
+  drawPrices(job, card, video);
 }
 
 function drawPrices(job, card, video) {
@@ -99,8 +99,8 @@ function drawPrices(job, card, video) {
 
 // ---------- The list ----------
 const GROUPS = [
-  ['Films to review', (job) => !job.price && (job.open.length || !job.priced)],
-  ['Quotes waiting for your OK', (job) => !job.price && job.priced && !job.open.length],
+  ['Films to review', (job) => !job.price && job.open.length],
+  ['Quotes waiting for your OK', (job) => !job.price && !job.open.length],
   ['Sent to the customer', (job) => job.price],
 ];
 function summary(job) {
@@ -118,7 +118,7 @@ function drawList(jobs) {
     if (!group.length) make('p', 'Nothing here now.', box, { className: 'soft' });
     for (const job of group) {
       const link = make('a', undefined, box, { className: 'job', href: `#${job.id}` });
-      make('b', `${job.name}, ${job.thing}`, link);
+      make('b', job.name, link);
       make('small', summary(job), link);
     }
   }

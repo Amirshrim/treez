@@ -1,6 +1,8 @@
-"""Makes the pretend phone camera, plant.mjpeg or tree.mjpeg, by moving slowly over photos.
+"""Makes a film by moving slowly over photos from different places: tree.mjpeg is the pretend camera of run.py.
 
-Run: uv run tests/live/make_video.py plant (or tree). The tree film is pasted together from different places.
+Run: uv run --group live tests/live/make_video.py tree
+The film for running without a key, one scene for each step of saved_call.json, is made with "example" and then:
+ffmpeg -framerate 30 -i tests/live/example.mjpeg -crf 30 -pix_fmt yuv420p -movflags +faststart page/example.mp4
 """
 
 import io
@@ -10,15 +12,15 @@ import sys
 from PIL import Image
 
 HERE = pathlib.Path(__file__).parent
-FPS, SIZE = 10, 640
+FPS, SIZE = 30, 640  # Chrome plays a pretend camera at 30
 WHOLE = (0.5, 0.5, 1.0)  # the middle of the picture (across, down) and its size, as parts of the photo's height
 # photo, seconds, where the picture starts and where it ends
 SHOTS = {
-    "plant": [("plant", 14, (0.6, 0.5, 1.0), (0.6, 0.5, 1.0)), ("plant", 12, (0.83, 0.52, 0.44), (0.83, 0.52, 0.44)),
-              ("plant", 10, (0.55, 0.5, 1.0), (0.65, 0.5, 1.0)), ("plant", 12, (0.55, 0.83, 0.33), (0.55, 0.83, 0.33)),
-              ("plant", 12, (0.41, 0.33, 0.34), (0.43, 0.36, 0.34)), ("plant", 16, (0.32, 0.79, 0.41), (0.3, 0.79, 0.41))],
     "tree": [("tree", 16, WHOLE, WHOLE), ("wires", 12, (0.6, 0.5, 1.0), (0.5, 0.5, 1.0)), ("house", 14, (0.4, 0.5, 1.0), (0.6, 0.5, 1.0)),
              ("tree", 14, (0.46, 0.8, 0.4), (0.46, 0.85, 0.28)), ("gate", 14, WHOLE, WHOLE), ("yard", 16, (0.4, 0.5, 1.0), (0.6, 0.5, 1.0))],
+    "example": [("yard", 5, (0.4, 0.5, 1.0), (0.5, 0.5, 1.0)), ("wires", 5, (0.6, 0.5, 1.0), (0.5, 0.5, 1.0)), ("tree", 5, WHOLE, WHOLE),
+                ("house", 5, (0.4, 0.5, 1.0), (0.6, 0.5, 1.0)), ("tree", 5, (0.46, 0.8, 0.4), (0.46, 0.85, 0.28)), ("gate", 5, WHOLE, WHOLE),
+                ("tree", 5, WHOLE, WHOLE)],
 }  # fmt: skip
 
 subject = sys.argv[1]

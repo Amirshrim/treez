@@ -1,4 +1,4 @@
-// The practice backyard: a 3D drawing that stands in for the phone's camera.
+// The drawn backyard behind the customer's screens.
 // Distances are in metres. The tree stands at 0,0,0.
 function buildYard(canvas) {
   const T = THREE;
@@ -103,13 +103,12 @@ function buildYard(canvas) {
   for (let i = 0; i < 6; i++) add(blob(0.55 + rnd() * 0.3, 1), greens[i % 5], -4 + i * 1.02, 0.4, 4.3, house);
 
   // Power lines on the right, close to the branches
-  const pole = '#8a6a4c', wires = [];
+  const pole = '#8a6a4c';
   [-30, 30].forEach((z) => { const y = groundY(8.3); add(new T.CylinderGeometry(0.16, 0.22, 14, 8), mat(pole), 8.3, y + 7, z); box(2.6, 0.2, 0.2, pole, 8.3, y + 12.6, z); });
   [-1.1, 0, 1.1].forEach((dx) => {
     const mid = new T.Vector3(8.3 + dx, 7.9, 0), ends = [-30, 30].map((z) => new T.Vector3(8.3 + dx, 10.8, z));
     const curve = new T.QuadraticBezierCurve3(ends[0], mid, ends[1]);
-    const w = add(new T.TubeGeometry(curve, 40, 0.045, 5), new T.MeshBasicMaterial({ color: col('#23302a') }));
-    wires.push({ mesh: w, curve });
+    add(new T.TubeGeometry(curve, 40, 0.045, 5), new T.MeshBasicMaterial({ color: col('#23302a') }));
   });
 
   // Fence with a gate opening, along the right side
@@ -141,65 +140,21 @@ function buildYard(canvas) {
     [0, 1, 2].forEach((k) => { const m = add(new T.SphereGeometry(4 + rnd() * 3, 12, 8), cloud, x + k * 5.5 * Math.sin(ang), y, z - k * 5.5 * Math.cos(ang)); m.scale.y = 0.55; m.castShadow = m.receiveShadow = false; });
   }
 
-  // The office corner for the plant, far away from the yard
-  const office = new T.Group(); office.position.set(1000, 0, 0); scene.add(office);
-  box(40, 0.2, 24, '#b8946a', 0, -0.1, 4, office);
-  box(40, 20, 0.2, '#cfc3b0', 0, 10, -3.2, office);
-  box(4.4, 4.6, 0.12, '#ffffff', -3.4, 4.4, -3.05, office); box(4, 4.2, 0.16, '#7fbfe0', -3.4, 4.4, -3.03, office); box(0.12, 4.2, 0.2, '#ffffff', -3.4, 4.4, -3, office);
-  box(4.6, 0.18, 2.2, '#8f6337', 4.6, 1.9, -1.6, office); [2.6, 6.6].forEach((x) => box(0.16, 1.9, 1.8, '#5d4028', x, 0.95, -1.6, office)); box(1.7, 1.1, 0.1, '#23302a', 4.6, 2.7, -1.9, office); box(0.3, 0.4, 0.2, '#23302a', 4.6, 2.1, -1.9, office);
-  add(new T.CylinderGeometry(0.78, 0.55, 1.15, 28), mat('#ff6a2b', { flatShading: false }), 0, 0.58, 0, office);
-  add(new T.CylinderGeometry(0.7, 0.7, 0.06, 28), mat('#4a3020'), 0, 1.14, 0, office);
-  const leafShape = new T.Shape(); leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(0.5, 0.45, 0, 1.35); leafShape.quadraticCurveTo(-0.5, 0.45, 0, 0);
-  const leafGeo = new T.ShapeGeometry(leafShape, 10), lp = leafGeo.attributes.position;
-  for (let i = 0; i < lp.count; i++) lp.setZ(i, -0.28 * lp.getY(i) ** 2 + 0.5 * Math.abs(lp.getX(i))); // bend and fold each leaf
-  leafGeo.computeVertexNormals();
-  for (let i = 0; i < 26; i++) {
-    const up = i / 26, ang = i * 2.4, r = 0.12 + up * 0.1, y = 1.5 + up * 2;
-    const stem = add(new T.CylinderGeometry(0.03, 0.045, y - 1.1, 6), mat('#5c8a3a'), Math.cos(ang) * r, 1.1 + (y - 1.1) / 2, Math.sin(ang) * r, office); stem.castShadow = false;
-    const l = add(leafGeo, mat(['#3f8f3a', '#4f9f3f', '#2f7336', '#62ad45'][i % 4], { side: T.DoubleSide, flatShading: false }), Math.cos(ang) * r, y, Math.sin(ang) * r, office);
-    l.rotation.set(1.15 - up * 0.85, Math.PI / 2 - ang, 0, 'YXZ'); l.scale.setScalar(1.15 - up * 0.35);
-  }
-
-  // What the app draws on top of the world once something is found
-  const glow = (color, opacity = 1) => new T.MeshBasicMaterial({ color: col(color), fog: false, transparent: true, opacity, depthTest: false, side: T.DoubleSide });
-  const marks = {};
-  const mark = (id) => { const g = new T.Group(); g.visible = false; g.renderOrder = 9; scene.add(g); return (marks[id] = g); };
-  const solid = (geo, m, x, y, z, g) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.renderOrder = 9; g.add(o); return o; };
-  { const g = mark('size'), m = glow('#ffffff'), n = new T.Group(); n.position.set(5.9, 0, 3); g.add(n); // ruler beside the tree
-    solid(new T.BoxGeometry(0.1, 15.6, 0.1), m, 0, 7.8, 0, n);
-    for (let i = 0; i <= 10; i++) solid(new T.BoxGeometry(i % 5 ? 0.45 : 0.95, 0.1, 0.1), m, 0, i * 1.56, 0, n); }
-  { const g = mark('wires'); wires.forEach((w) => solid(new T.TubeGeometry(w.curve, 40, 0.1, 6), glow('#ff6a2b'), 0, 0, 0, g)); }
-  { const g = mark('under'), r = solid(new T.RingGeometry(6.4, 6.75, 72), glow('#ffffff', 0.95), 0, 0.12, 0, g), d = solid(new T.CircleGeometry(6.4, 72), glow('#ff6a2b', 0.26), 0, 0.1, 0, g); r.rotation.x = d.rotation.x = -Math.PI / 2; }
-  { const g = mark('trunk'), r = solid(new T.TorusGeometry(0.52, 0.035, 8, 48), glow('#ff6a2b'), 0.12, 2.05, 0.95, g); r.scale.y = 1.35; }
-  { const g = mark('gate'), m = glow('#ff6a2b'), y = groundY(FX) + 2.5, z = (GATE[0] + GATE[1]) / 2; // width bracket
-    solid(new T.BoxGeometry(0.09, 0.09, 1.4), m, FX, y, z, g); GATE.forEach((e) => solid(new T.BoxGeometry(0.09, 0.5, 0.09), m, FX, y, e, g)); }
-  { const g = mark('path'); // a dotted line on the grass, from the tree to the gate
-    for (let i = 0; i < 14; i++) { const t = i / 13, x = 2.4 + 11.8 * t, o = solid(new T.CircleGeometry(0.27, 24), glow('#ff6a2b'), x, groundY(x) + 0.15, 1.6 + 5.6 * t, g); o.rotation.x = -Math.PI / 2; } }
-
   let W = 0, H = 0;
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || (w === W && h === H)) return;
     W = w; H = h; renderer.setSize(w, h, false); camera.aspect = w / h;
   }
-  const v = new T.Vector3();
   let shadowDone = false;
   return {
-    camera, marks, groundY,
+    camera,
     // "lift" moves the picture up, so a sheet at the bottom doesn't hide the tree
-    draw(lift, time) {
+    draw(lift) {
       resize();
       camera.setViewOffset(W, H, 0, lift * H, W, H);
-      marks.path.children.forEach((o, i) => { o.material.opacity = 0.55 + 0.45 * Math.max(0, Math.sin(time * 4 - i * 0.7)); });
       renderer.render(scene, camera);
       if (!shadowDone) { renderer.shadowMap.autoUpdate = false; shadowDone = true; }
-    },
-    // Where a point in the yard lands on the screen
-    toScreen(x, y, z) {
-      v.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-      const front = v.z < 0;
-      v.applyMatrix4(camera.projectionMatrix);
-      return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, front, w: W, h: H };
     },
   };
 }

@@ -1,6 +1,6 @@
 """The whole flow against the real model, with a video as the camera and a recorded answer as the customer.
 
-Start the backend first, then: uv run --group live tests/live/run.py tree <Dave's code> <folder for the results>   (or plant)
+Start the backend first, then: uv run --group live tests/live/run.py <Dave's code> <folder for the results>
 Uses Google Chrome. Saves pictures, everything the page showed, and the guide's voice (voice.webm).
 """
 
@@ -13,12 +13,12 @@ import time
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).parent
-subject, owner_code, results = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
-browser_name = sys.argv[4] if len(sys.argv) > 4 else "chrome"
+owner_code, results = sys.argv[1], pathlib.Path(sys.argv[2])
+browser_name = sys.argv[3] if len(sys.argv) > 3 else "chrome"
 results.mkdir(parents=True, exist_ok=True)
-flags = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-video-capture={HERE / f'{subject}.mjpeg'}",
+flags = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-video-capture={HERE / 'tree.mjpeg'}",
          "--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader"]  # fmt: skip
-answer = HERE / f"{subject}.wav"
+answer = HERE / "tree.wav"
 if answer.exists():
     flags.append(f"--use-file-for-fake-audio-capture={answer}%noloop")
 RECORD_VOICE = """() => { const a = document.getElementById('voice'); const wait = setInterval(() => { if (!a.srcObject) return; clearInterval(wait);
@@ -33,7 +33,6 @@ with sync_playwright() as p:
     page.goto("http://localhost:8100/")
     page.screenshot(path=results / "landing.png")
     page.click("#start")
-    page.click(f".pick label:has([value={subject}])")
     page.fill("[name=name]", "Karen Hill")
     page.fill("[name=email]", "karen@example.com")
     page.fill("[name=address]", "1 Oak Street")
@@ -68,7 +67,7 @@ with sync_playwright() as p:
     page.screenshot(path=results / "result.png")
     page.click("#send")
     page.wait_for_function("document.getElementById('send').textContent.startsWith('Sent.')", timeout=60_000)
-    print("Estimate:", page.inner_text("#estimate") if subject == "tree" else "none for a plant")
+    print("Estimate:", page.inner_text("#estimate"))
     print(
         "Result:",
         page.text_content("#score2"),

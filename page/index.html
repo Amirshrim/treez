@@ -40,10 +40,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .field input{font:inherit;font-weight:500;font-size:17px;min-height:50px;border:2px solid var(--line);border-radius:16px;padding:0 14px;width:100%;color:var(--ink);background:#fff}
 .field input:focus{outline:0;border-color:var(--ink)}
 .small{font-size:14px;line-height:1.35}
-.pick label{flex:1;min-height:52px;border-radius:16px;background:var(--mist);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid transparent;cursor:pointer}
-.pick label:has(:checked){background:#fff;border-color:var(--ink)}
-.pick input{position:absolute;opacity:0}
-.pick label:focus-within{outline:3px solid #1b6fe0;outline-offset:2px}
 #mail{position:absolute;z-index:5;inset:calc(12px + env(safe-area-inset-top,0px)) 12px auto;background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 14px 44px rgba(16,36,27,.3);display:grid;gap:2px;font-size:15px;animation:drop .5s var(--ease)}
 #mail small{color:var(--soft);font-size:13px}
 @keyframes drop{from{transform:translateY(-140%)}}
@@ -166,7 +162,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   <section class="sheet" id="details"><form class="stack" id="quoteform">
     <div><h1>Who is it for?</h1><p class="soft" style="margin-top:6px">We open a private page for you, and email you the link.</p></div>
-    <div class="acts pick"><label><input type="radio" name="subject" value="tree" checked><svg class="i"><use href="#tree"/></svg>Tree</label><label><input type="radio" name="subject" value="plant"><svg class="i"><use href="#leaf"/></svg>Office plant</label></div>
     <label class="field">Name<input name="name" required maxlength="80" autocomplete="name"></label>
     <label class="field">Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
     <label class="field">Address<input name="address" maxlength="120" autocomplete="street-address"></label>
@@ -186,11 +181,11 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   </form></section>
 
   <section class="sheet" id="home"><div class="stack">
-    <div><h1 id="hello">Hi</h1><p class="soft" id="home-line" style="margin-top:6px">Dave's Tree Service wants to see the oak in your backyard.</p></div>
+    <div><h1 id="hello">Hi</h1><p class="soft" style="margin-top:6px">Dave's Tree Service wants to see the tree in your backyard.</p></div>
     <div class="trip">
-      <div class="row"><span class="ico now"><svg class="i"><use href="#video-i"/></svg></span><div><b id="home-film">Film the tree</b><small>We guide you, step by step</small></div></div>
+      <div class="row"><span class="ico now"><svg class="i"><use href="#video-i"/></svg></span><div><b>Film the tree</b><small>We guide you, step by step</small></div></div>
       <div class="row"><span class="ico"><svg class="i"><use href="#q"/></svg></span><div><b>Answer a few quick questions</b><small>Just say the answer</small></div></div>
-      <div class="row"><span class="ico"><svg class="i"><use href="#truck"/></svg></span><div><b id="home-end">Dave visits and sets the price</b><small id="home-end-small">He arrives already knowing the job</small></div></div>
+      <div class="row"><span class="ico"><svg class="i"><use href="#truck"/></svg></span><div><b>Dave gets your film</b><small>He checks it and emails you a price</small></div></div>
     </div>
     <button class="go" id="toguide">Let's go</button>
   </div></section>
@@ -199,7 +194,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div id="cards" tabindex="0" aria-label="Guide">
       <div class="card"><span class="ico"><svg class="i"><use href="#target"/></svg></span><h2>Hold your phone up</h2><p class="soft">The guide sees what your camera sees. Show one thing at a time, and hold still for a moment.</p></div>
       <div class="card"><span class="ico"><svg class="i"><use href="#sound"/></svg></span><h2>Listen as you go</h2><p class="soft">An AI voice guides you live. You can talk back and ask. Everything is written on screen too.</p></div>
-      <div class="card"><span class="ico"><svg class="i"><use href="#shield"/></svg></span><h2>Stay clear, we'll zoom</h2><p class="soft" id="safe-line">Never go near wires or under loose branches. Stop before you film, and lower the phone when you walk.</p></div>
+      <div class="card"><span class="ico"><svg class="i"><use href="#shield"/></svg></span><h2>Stay clear, we'll zoom</h2><p class="soft">Never go near wires or under loose branches. Stop before you film, and lower the phone when you walk.</p></div>
     </div>
     <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
     <button class="go" id="next">Next</button>
@@ -215,7 +210,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     </div>
     <div class="dock">
       <div id="chips"></div>
-      <p id="example" hidden>Example without the AI: words from an earlier real call, no sound</p>
+      <p id="example" hidden>Example without the AI: words from earlier real calls, no sound</p>
       <div class="say" id="say"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p id="line" aria-live="polite"></p></div>
       <div class="acts"><button id="mute" aria-pressed="false">Mute me</button><button id="finish">Finish</button></div>
     </div>
@@ -223,7 +218,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   <section class="sheet" id="result"><div class="stack">
     <div class="row"><div class="big"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" stroke="#e3e9e4"/><circle id="arc2" cx="32" cy="32" r="28" stroke="#ff6a2b"/></svg><span id="score2">0</span></div><div><h2 id="headline"></h2><p class="soft" id="sub" style="margin-top:6px"></p></div></div>
-    <div id="estimate" hidden><small id="estimate-top"></small><strong id="estimate-price"></strong><p id="estimate-text"></p></div>
+    <div id="estimate"><small id="estimate-top"></small><strong id="estimate-price"></strong><p id="estimate-text"></p></div>
     <button class="go" id="send">Send to Dave</button>
     <div class="finds" id="finds"></div>
     <button class="quiet" id="again">Film again</button>
@@ -247,8 +242,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
 <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.200 7.600-8 9-4.800-1.400-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></symbol>
-<symbol id="leaf" viewBox="0 0 24 24"><path d="M5 19C4 10 9 4 20 4c0 11-6 16-15 15zM5 19l8-8"/></symbol>
-<symbol id="drop" viewBox="0 0 24 24"><path d="M12 3c4 5 6.500 8 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 11 8 8 12 3z"/></symbol>
 <symbol id="tick" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
 <symbol id="eye" viewBox="0 0 24 24"><path d="M12 5v8M12 18.500h.01"/></symbol>
 </defs></svg>
