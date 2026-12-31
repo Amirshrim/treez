@@ -39,7 +39,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 | Must have | Evidence |
 |---|---|
 | **1. A page for the customer.** Anyone can sign in or create a user, with no doubles. A code by email opens the lobby | "The ones I lose, I don't know I lost them" (T1 01:15). The page and the user: *assumption* |
-| **2. A guided film.** Voice and screen say what to show: size, wires, base, trunk, gate, way out | "gate, drag, what's under it, can you see the whole trunk" (T1 07:50). That guidance fixes it: *assumption* |
+| **2. A guided film.** Voice and screen say what to show: wires, base, trunk, gate, way out | "gate, drag, what's under it, can you see the whole trunk" (T1 07:50). That guidance fixes it: *assumption* |
 | **3. A checked list, a score and a price range.** What isn't clear stays open | "People want it right then" (T1 02:39); the power line nobody saw (T1 08:49). Points and range: *assumption* |
 | **4. Two questions a camera can't answer:** the stump and the wood | "I thought that included the stump" (T1 05:23); "Wood is the problem." (T1 07:04) |
 | **5. A business user for the owner**: quotes received and a button to film. He approves, changes, or calls to set a visit | "is this a 500-dollar job or a 5,000-dollar job, before I drive out" (T1 08:49). A price from a film: *assumption* |
@@ -54,16 +54,15 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 ## 4. The core workflow
 
-1. The customer opens the landing page and signs in, or creates a user with a name, address, phone and email.
-2. If the email is already in the customer database, the job joins the same customer.
-3. He picks the guided film and gets a code by email. The lobby says: hold the phone up, listen, stay clear and zoom.
-4. The camera opens. A live model sees the film and talks. It knows which answers our table still needs: tree size, wires, what's under it, the trunk, how long and steep the way out is, and if a truck fits through.
-5. A second model picks one answer from the table for each item, and code refuses anything that isn't listed. An unsure answer gives half the points and is saved as "Not sure".
-6. If something isn't shown within 20 seconds, the guide moves on, tries once more later, then leaves it open. It also asks about the stump and the wood. The app says how much it has, such as 80%.
-7. The answers fill the same table as in Second Look. Code calculates the price, not the model: size sets the starting hours, each risky or open answer can add more, and the total is multiplied by the owner's hourly rate *(assumption)*.
-8. The customer sees a price range, such as $2,000 to $4,000, as an estimate the owner confirms. Code sets both ends from the open answers, wires included. No range if the height is unknown or the high end is over 3 times the low end.
-9. When a film is finished, the owner's business user gets the suggested price and what it is based on. He watches the film with the notes, answers the crane question and clears the wires himself. Until then there is no final price.
-10. He approves the price, changes it, or calls the customer to set a visit. An approved quote is emailed automatically. On a visit, he or his salesman taps a button on the same page and just films. An agent checks the film against our table and asks what is missing before a price. If it fails, he records by voice into the same table.
+1. The customer opens the landing page and signs in with an email, or creates a user with a name, address and phone.
+2. He picks the guided film and gets a code by email. The lobby says: hold the phone up, listen, stay clear and zoom.
+3. The camera opens. A live model sees the film and talks. It knows which answers our table still needs: wires, what's under it, the trunk, how long and steep the way out is, and if a truck fits through.
+4. A second model picks one answer from the table for each item, and code refuses anything that isn't listed. An unsure answer gives half the points and is saved as "Not sure".
+5. If something isn't shown within 20 seconds, the guide moves on, tries once more later, then leaves it open. It also asks about the stump and the wood. The app says how much it has, such as 80%. Then the customer measures the height by counted steps and the phone's tilt, if no wires were seen and the trunk looks sound. Code calculates it.
+6. The answers fill the same table as in Second Look. Code calculates the price, not the model: size sets the starting hours, each risky or open answer can add more, and the total is multiplied by the owner's hourly rate *(assumption)*.
+7. The customer sees a price range, such as $2,000 to $4,000, as an estimate the owner confirms. Code sets both ends from the open answers, wires included. Without a measured height, it covers every height. No range if the job type is unknown or the high end is over 3 times the low end.
+8. When a film is finished, the owner's business user gets the suggested price and what it is based on. He watches the film with the notes, answers the crane question and clears the wires himself. Until then there is no final price.
+9. He approves the price, changes it, or calls the customer to set a visit. An approved quote is emailed automatically. On a visit, he or his salesman taps a button on the same page and just films. An agent checks the film against our table and asks what is missing before a price. If it fails, he records by voice into the same table.
 
 **The oak as an example.** treez asks for the gate and for the ground from the tree to the gate, so the long sloped drag is on the list. It would not have found the cavity, 30 feet up, that "you couldn't see from the ground" (T1 02:56). At best, one of two.
 
@@ -71,7 +70,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 **Safety.** The guide is told never to send anyone near wires, under branches or backwards. Its word check can miss some.
 
-**Built and planned.** The film, the price and the owner's approval are built. The two users, the emailed code, the owner's message and the call are being built. Filming on a visit is planned. In two real-model runs, the same test video gave two heights and two ranges: $3,300 to $5,800, then $2,400 to $5,100. So we plan to measure height in code, from counted steps and the phone's tilt, and the owner confirms it. Quotes are saved, not emailed, for now.
+**Built and planned.** All of this is built and ran in a browser without the real models. An earlier version ran with them on a test video. Not tested yet: a visit's film with the real model, the height on a real iPhone or against a known height, and real emails. Companies are added in a settings file, not on a sign-up page.
 
 **What the first test showed.** We ran two OpenAI models on 30 real photos and 12 pictures from a walk around one tree. Both found all 12 sets of wires, a small sample. Neither passed every limit we set in advance: the live one wrongly said the whole tree was in view in all 12 walk pictures. So the owner checks the film. We also filmed office plants on our own iPhone, with an earlier version, and it worked. Not tested yet: a real tree on a phone, thin wires in leaves, or any real customer.
 
