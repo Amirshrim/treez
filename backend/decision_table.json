@@ -11,6 +11,7 @@
     {
       "id": "size", "label": "Height", "group": "The tree", "step": "check", "on_a_trim": "ask",
       "question": "About how tall is the tree?",
+      "heard_if": "In meters: up to 9, 9 to 18, 18 to 24, over 24. The answer must match the height that was said.",
       "answers": ["Up to 30 ft", "30 to 60 ft", "60 to 80 ft", "Over 80 ft", "Not sure"],
       "bring": {
         "Up to 30 ft": "Ladder",

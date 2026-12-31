@@ -51,7 +51,7 @@ function drawJob(job, card, video) {
     make('b', job.labels[name], side);
     if (item?.seen && item.seen !== job.answers[name] && item.answer === job.answers[name]) make('small', `The AI thinks: ${item.seen}, not sure`, side);
     make('small', item?.note || (name === 'crane' ? 'Yours to decide' : 'Not filmed'), side, { dir: 'auto' });
-    if (item && video) make('button', `Watch at ${clock(item.second)}`, side, { className: 'at', type: 'button' }).onclick = () => { video.currentTime = item.second; video.play(); video.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    if (item && video) make('button', `Watch at ${clock(item.second)}`, side, { className: 'at', type: 'button' }).onclick = () => { video.currentTime = Math.max(0, item.second - 2); video.play(); video.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     if (!job.priced) continue;
     const pick = make('select', undefined, side);
     pick.setAttribute('aria-label', job.labels[name]);
