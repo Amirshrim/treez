@@ -60,16 +60,14 @@ Videos and the database are in `data/` on the computer that runs the backend. Vi
 
 ## From merge to live
 
-1. **Every pull request to main** is checked: lint, format, types, tests, and the image must build. The tests run the whole flow without a key.
-2. **Every change on main** is checked again. If it passes, the image is saved as a new version, such as `v7`.
-3. **Deploying is by hand:** Actions > Deploy > Run workflow, and type a version. It starts that image and checks that it answers. To roll back, deploy an older version. For now the server is a **mock**, a temporary machine of GitHub's.
+Every pull request to main is checked, and the tests run the whole flow without a key. Every change on main is checked again and becomes a version, such as `v5`. Deploying is by hand: Actions > Deploy > Run workflow, and type a version. For now the server is a **mock**, a temporary machine of GitHub's.
 
-| Step, in seconds | [Cold cache](https://github.com/Amirshrim/treez/actions/runs/52994878937/attempts/1) | [Warm cache](https://github.com/Amirshrim/treez/actions/runs/52994878937/attempts/2) | On a real server |
-|---|---|---|---|
-| Lint, format and types | 10 | 1 | same |
-| Tests | 6 | 6 | same |
-| Build the image | 12 | 18 | same |
-| **Whole CI run**, with setup | **48** | **37** | same |
-| Deploy; health check; rollback | | | 10; 5; 10, estimated |
+| In seconds | Measured | On a real server |
+|---|---|---|
+| CI on the merge: lint, format, types, tests, image, save the version | [55 cold](https://github.com/Amirshrim/treez/actions/runs/52997431664), [47 warm](https://github.com/Amirshrim/treez/actions/runs/52997750327) | same |
+| Of these: types; tests; build the image; save it | 6; 4; 16; 13 cold, 1; 4; 12; 6 warm | same |
+| [Deploy](https://github.com/Amirshrim/treez/actions/runs/52997873314): download and start. New tables are created, no other migrations | 15 | 10, estimated |
+| Health check over https | under 1 | 5, estimated |
+| [Rollback](https://github.com/Amirshrim/treez/actions/runs/52997956606): deploy the older version | 16 | 10, estimated |
 
-The type check's cache saves most, 9 seconds. Caching the packages saves about 1. The image build varies from run to run. A failing pull request shows red, but GitHub's free plan can't block merging it in a private repository.
+Caches keep the packages, the type check and the image layers; the last two save the most. GitHub's free plan can't block merging a failing pull request in a private repository.
