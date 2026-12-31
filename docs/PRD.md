@@ -68,7 +68,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 **Safety.** The guide is told never to send the customer toward wires, under branches or backwards. A word check corrects it aloud, but can miss some lines.
 
-**Built and planned.** The flow is built. It ran once with the real models on a test video: 96 seconds, six of nine items, and a range of $3,300 to $5,800. The height was saved wrong, so the range was about $700 too high. Quotes are saved, not emailed, for now.
+**Built and planned.** The flow is built. In two runs with the real models, the same test video gave two heights, so two ranges: $3,300 to $5,800, then $2,400 to $5,100. The height is a guess the owner must confirm. Quotes are saved, not emailed, for now.
 
 **What the first test showed.** We ran two OpenAI models on 30 real photos and 12 pictures from a walk around one tree. Both found all 12 sets of wires, a small sample. Neither passed every limit we set in advance: the live one wrongly said the whole tree was in view in all 12 walk pictures. That is why the owner checks the answers against the film. We also filmed office plants on our own iPhone, with an earlier version, and it worked. Not tested yet: a real tree on a phone, thin wires hidden in leaves, or any real customer.
 
