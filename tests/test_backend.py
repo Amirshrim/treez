@@ -1,5 +1,6 @@
 import asyncio
 import os
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,10 +8,13 @@ from fastapi.testclient import TestClient
 import call
 import server
 import storage
+from call import Call
 from checklist import SUBJECTS, Checklist
 from fake_openai import FakeModel, fake_client
-from price import price_range
-from prompts import UNSAFE
+from price import BUSINESS, price_options, price_range
+from prompts import UNSAFE, talk
+from questions import FACTORS
+from sample_jobs import add_sample_jobs
 
 SITE = {"host": "testserver", "origin": "https://testserver"}
 KAREN = {"name": "Karen Hill", "email": "Karen@example.com", "phone": "", "address": "1 Oak St"}
@@ -175,6 +179,22 @@ def test_the_range_covers_every_open_question():
     assert unclear["low"] < 4700 and unclear["high"] == 5800 and not unclear["wires"]
 
 
+@pytest.mark.parametrize("size", FACTORS["size"]["answers"][:4])
+@pytest.mark.parametrize("more", [{}, {"access": "People only", "drag": "Long and sloped"}, {"under": "Nothing", "wires": "Near or touching"}])
+def test_the_owners_first_price_is_inside_the_range(size, more):
+    c = Checklist("tree")
+    for item, answer in ({"job": "Removal", "size": size, "stump": "Yes", "haul": "Yes"} | more).items():
+        c.save(item, answer, item != "size", "")
+    shown = price_range(c.found)
+    if shown:
+        assert all(shown["low"] <= option["price"] <= shown["high"] for option in price_options(c.answers(), BUSINESS["rates"]))
+
+
+@pytest.mark.parametrize("language", ["en", "he"])
+def test_each_language_has_its_own_instructions(language):
+    assert bool(re.search("[א-ת]", talk(SUBJECTS["tree"], language))) == (language == "he")
+
+
 def test_no_range_when_we_know_too_little():
     assert range_of(job="Removal") is None and range_of(size="60 to 80 ft") is None
     assert range_of(job="Removal", size="Up to 30 ft") is None  # 2 to 12 hours
@@ -296,3 +316,37 @@ def test_the_call_moves_on_from_an_item_that_does_not_work(monkeypatch):
 
     asyncio.run(film())
     assert [item for item in shown if item][:3] == ["size", "wires", "around"]
+
+
+def test_the_two_moments_from_the_calls(phone):
+    """The sample jobs. The oak was really a $4,500 job (T1 03:44), and the power line must stop a price (T1 08:49)."""
+    add_sample_jobs()
+    add_sample_jobs()  # a second start doesn't add them again
+    log_in_as_owner(phone)
+    line, oak = phone.get("/jobs").json()
+    assert oak["open"] == ["wires", "size", "trunk"] and oak["range"]["low"] < 4500 < oak["range"]["high"]
+    assert "wires" in line["open"] and "call the utility" in line["warnings"]["wires"]
+    assert phone.post(f"/jobs/{line['id']}/approve", json={"price": 2800, "with_crane": False}).status_code == 409
+
+
+def test_a_film_alone_can_be_sent(phone):
+    log_in(phone, "tree")
+    assert phone.put("/video", content=b"film", headers={"content-type": "video/mp4"}).status_code == 200
+    assert phone.post("/send").status_code == 200
+
+
+def test_a_broken_answer_from_the_ai_changes_nothing():
+    async def broken():
+        live = Call("tree", "en", to_phone)
+        live.model = FakeModel()
+        for arguments in ("not json", '{"items": [{"item": "size"}]}'):
+            await live.handle_saving(
+                {"type": "response.output_item.done", "item": {"type": "function_call", "call_id": "c1", "arguments": arguments}}, "d1"
+            )
+        return live
+
+    async def to_phone(message):
+        pass
+
+    live = asyncio.run(broken())
+    assert live.list.found == {} and [event["type"] for event in live.model.sent] == ["response.item.create"] * 2

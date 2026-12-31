@@ -14,7 +14,6 @@ CREATE TABLE IF NOT EXISTS requests (
     created_at     REAL NOT NULL,             -- seconds since 1970
     subject        TEXT NOT NULL,             -- "tree" or "plant"
     code           TEXT NOT NULL UNIQUE,      -- the invitation code we emailed
-    calls          INTEGER NOT NULL DEFAULT 0,
 
     -- From the film
     found          TEXT NOT NULL DEFAULT '{}',  -- JSON: item -> answer, state, note, picture, second in the video

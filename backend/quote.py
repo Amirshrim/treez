@@ -12,17 +12,16 @@ SOUND_WOOD = "Price assumes sound wood. If we find rot or a hollow we couldn't s
 DAMAGED_WOOD = "We can see damage in this tree. If we find more once we start, we stop and talk to you before going on."
 
 
-# Names the main job, such as "Remove the red oak, with a crane".
-def name_job(answers: dict[str, str], tree: str, with_crane: bool) -> str:
+# Names the main job, such as "Remove the tree, with a crane".
+def name_job(answers: dict[str, str], with_crane: bool) -> str:
     action = "Remove" if answers["job"] == "Removal" else "Trim"
-    return f"{action} the {tree or 'tree'}{', with a crane' if with_crane else ''}"
+    return f"{action} the tree{', with a crane' if with_crane else ''}"
 
 
 # Splits the agreed price into lines under two headings. A line has a price, or says "Included" or "Not included".
 # If he agreed to less than we calculated, the extras get no price of their own, or the tree itself would look too cheap.
 def quote_sections(
     answers: dict[str, str],
-    tree: str,
     price: int,
     with_crane: bool,
     rates: dict[str, int],
@@ -38,7 +37,7 @@ def quote_sections(
             without_price = "Included" if answers[name] == "Yes" else "Not included"
             lines[name] = {"what": FACTORS[name]["label"], "price": extras.get(name, without_price)}
 
-    job_line = {"what": name_job(answers, tree, with_crane), "price": price - sum(extras.values())}
+    job_line = {"what": name_job(answers, with_crane), "price": price - sum(extras.values())}
     sections = {
         "Tree work": [job_line] + ([lines["stump"]] if "stump" in lines else []),
         "Cleanup": [lines["haul"]] if "haul" in lines else [],
@@ -61,8 +60,8 @@ def wood_note(answers: dict[str, str]) -> str:
 
 
 # Writes the short message that goes with the PDF.
-def write_message(answers: dict[str, str], tree: str, price: int, with_crane: bool, business: dict[str, Any]) -> str:
-    lines = [f"{name_job(answers, tree, with_crane)}: ${price:,}"]
+def write_message(answers: dict[str, str], price: int, with_crane: bool, business: dict[str, Any]) -> str:
+    lines = [f"{name_job(answers, with_crane)}: ${price:,}"]
     for name in INCLUDED:
         if name in answers:
             lines.append(f"{FACTORS[name]['label']}: {'included' if answers[name] == 'Yes' else 'not included'}")

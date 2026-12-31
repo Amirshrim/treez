@@ -102,8 +102,8 @@ def approve(number: int, body: Approval):
     if job["price"] or option is None or shown["open"]:
         raise HTTPException(409, "Answer what is still open first.")
     answers = {"job": "Removal"} | job["answers"]
-    sections = quote_sections(answers, "", body.price, body.with_crane, BUSINESS["rates"], option["price"])
+    sections = quote_sections(answers, body.price, body.with_crane, BUSINESS["rates"], option["price"])
     pdf = draw_quote(BUSINESS, str(number), date.today(), job, sections, body.price, wood_note(answers))
-    mail.send(job["email"], f"Your quote from {BUSINESS['name']}", write_message(answers, "", body.price, body.with_crane, BUSINESS), pdf)
+    mail.send(job["email"], f"Your quote from {BUSINESS['name']}", write_message(answers, body.price, body.with_crane, BUSINESS), pdf)
     storage.update_request(number, price=body.price, pdf=pdf)
     return view(storage.load_request(number))

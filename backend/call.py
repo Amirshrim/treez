@@ -142,8 +142,11 @@ class Call:
     async def handle_saving(self, event, moment):
         """The saving model asks us to save an item; we save it and answer with what is still missing."""
         if event["type"] == "response.output_item.done" and event["item"]["type"] == "function_call":
-            for detail in json.loads(event["item"]["arguments"])["items"]:
-                await self.save(detail, moment)
+            try:
+                for detail in json.loads(event["item"]["arguments"])["items"]:
+                    await self.save(detail, moment)
+            except (ValueError, KeyError, TypeError) as error:  # the form allows only good answers, but we don't depend on it
+                print("The AI sent an answer we can't read, so we ask again:", error, flush=True)
             say = await self.move_to_next()
             output = {"type": "function_call_output", "call_id": event["item"]["call_id"], "output": json.dumps({"next": say}, ensure_ascii=False)}
             await self.model.send({"type": "response.item.create", "item": output})

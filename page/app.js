@@ -26,7 +26,7 @@ const VIEWS = {
   plant: { p: [998, 3.2, 11.5], t: [1000, 2.1, 0], fov: 46, lift: 0.24 },
   plantSide: { p: [1004.2, 3.4, 10], t: [1000, 2.1, 0], fov: 46, lift: 0.24 },
 };
-let subject = 'tree', items = [], found = {}, score = 0, range = null, view = 'welcome', call = null;
+let subject = 'tree', items = [], example = false, found = {}, score = 0, range = null, view = 'welcome', call = null;
 
 function show(name) {
   for (const s of ['welcome', 'details', 'code', 'home', 'guide', 'cam', 'result']) { $(s).classList.toggle('on', s === name); $(s).inert = s !== name; }
@@ -86,7 +86,7 @@ $('codeform').onsubmit = async (e) => {
 };
 function openLobby(mine) {
   if (mine.owner) { location.href = 'owner.html'; return; }
-  ({ subject, items } = mine);
+  ({ subject, items, example } = mine);
   for (const [id, text] of Object.entries(TEXTS[subject])) $(id).textContent = text;
   $('hello').textContent = `Hi ${mine.name.split(' ')[0]}`;
   $('toguide').disabled = mine.sent; $('toguide').textContent = mine.sent ? 'Sent. Dave will email your quote' : "Let's go";
@@ -94,7 +94,7 @@ function openLobby(mine) {
 }
 
 // ---------- Guide ----------
-let card = 0, language = 'he';
+let card = 0, language = navigator.language.startsWith('he') ? 'he' : 'en';
 $('toguide').onclick = () => { show('guide'); $('cards').scrollTo({ left: 0 }); setCard(0); };
 function setCard(n) {
   card = n;
@@ -114,7 +114,7 @@ async function startFilming() {
   if (call) return;
   $('next').textContent = 'Opening the camera…';
   call = new LiveCall(onMessage, onEnd);
-  try { await call.start(language, $('video'), $('voice')); }
+  try { await call.start(language, $('video'), $('voice'), example); }
   catch (e) { call.stop(e.name === 'NotAllowedError' ? 'Allow the camera and the microphone, then tap again' : e.name === 'NotFoundError' ? 'No camera was found' : 'The camera did not open. Tap to try again'); return; }
   if (call.over) return;
   found = {}; score = 0; range = null; seen = {}; clockStart = performance.now();
@@ -139,17 +139,17 @@ function onMessage(message) {
 }
 function onEnd(problem) {
   film = call.video; call = null; wakeLock?.release();
-  $('video').srcObject = null; $('voice').srcObject = null; $('video').hidden = true; $('yard').hidden = false;
-  if (Object.keys(found).length && clockStart) showResult();
-  else { show('guide'); setCard(card); }
-  if (problem) { $('next').textContent = problem; $('sub').textContent = problem; }
+  $('video').srcObject = null; $('video').removeAttribute('src'); $('voice').srcObject = null; $('video').hidden = true; $('yard').hidden = false;
+  const filmed = clockStart && performance.now() - clockStart > 5000;
+  if (Object.keys(found).length || filmed) showResult(problem); // Dave can use the film even when the AI failed
+  else { show('guide'); setCard(card); if (problem) $('next').textContent = problem; }
   clockStart = 0;
 }
 $('mute').onclick = () => {
   const on = $('mute').getAttribute('aria-pressed') !== 'true';
   $('mute').setAttribute('aria-pressed', on); $('mute').textContent = on ? 'Unmute me' : 'Mute me'; call?.mute(on);
 };
-$('finish').onclick = () => { if (Object.keys(found).length) call?.stop(); else { call?.stop(); show('home'); } };
+$('finish').onclick = () => call?.stop();
 $('quit').onclick = () => { found = {}; call?.stop(); show('home'); };
 function drawScore() {
   $('arc').style.strokeDashoffset = ARC * (1 - score / 100);
@@ -177,12 +177,12 @@ function drawEstimate() {
   $('estimate-price').textContent = range ? `${dollars(range.low)} and ${dollars(range.high)}` : '';
   const missing = items.filter((i) => !found[i.id]).map((i) => i.name.toLowerCase());
   $('estimate-text').textContent = range
-    ? `This is a first estimate for a tree of ${range.size.replace('Up', 'up').replace('Over', 'over')}, not a quote. ${range.wires ? 'We saw wires near it, so Dave checks them first.' : 'Dave checks your film and confirms the price.'}`
+    ? `This is a first estimate for a tree of about ${range.size.replace('Up', 'up').replace('Over', 'over')}, not a quote. ${range.wires ? 'We saw wires near it, so Dave checks them first.' : 'Dave checks your film and confirms the price.'}`
     : `Film again to get one. Show the whole tree next to a door or a fence${missing.length ? `, and add: ${missing.join(', ')}` : ''}. Or send it now, and Dave will work out the price.`;
 }
-function showResult() {
+function showResult(problem) {
   show('result'); $('result').scrollTop = 0;
-  $('sub').textContent = TEXTS[subject].sub;
+  $('sub').textContent = problem ? `${problem} Your film is safe, and you can still send it.` : TEXTS[subject].sub;
   $('headline').textContent = score >= 80 ? 'Dave has what he needs' : score >= 50 ? 'A good start' : 'Dave will need more';
   $('score2').textContent = Math.round(score);
   $('arc2').style.strokeDashoffset = ARC;

@@ -34,8 +34,9 @@ function drawFilm(job, card) {
 // Draws one job. The film is drawn once, so it keeps its place when he changes an answer
 function openJob(job, card) {
   make('h2', `${job.name}, ${job.thing}`, card);
-  make('p', `${[job.address, job.phone, job.email].filter(Boolean).join(' · ')}. The film covers ${job.score}% of what we need.`, card, { className: 'soft' });
+  make('p', `${[job.address, job.phone, job.email].filter(Boolean).join(' · ')}. The film shows ${job.score}% of what we need.`, card, { className: 'soft' });
   const video = job.has_video ? drawFilm(job, card) : null;
+  if (!video) make('p', 'The film itself is not here, only what was noted.', card, { className: 'soft' });
   drawJob(job, make('div', undefined, card, { style: 'display:grid;gap:16px' }), video);
 }
 
@@ -49,7 +50,7 @@ function drawJob(job, card, video) {
     if (item?.picture) make('img', undefined, row, { src: item.picture, alt: 'What the customer filmed' }); else make('i', '–', row);
     const side = make('div', undefined, row);
     make('b', job.labels[name], side);
-    if (item?.seen && item.seen !== job.answers[name] && item.answer === job.answers[name]) make('small', `The AI thinks: ${item.seen}, not sure`, side);
+    if (item?.seen && item.seen !== 'None' && item.seen !== job.answers[name] && item.answer === job.answers[name]) make('small', `The AI thinks: ${item.seen}, not sure`, side);
     make('small', item?.note || (name === 'crane' ? 'Yours to decide' : 'Not filmed'), side, { dir: 'auto' });
     if (item && video) make('button', `Watch at ${clock(item.second)}`, side, { className: 'at', type: 'button' }).onclick = () => { video.currentTime = Math.max(0, item.second - 2); video.play(); video.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     if (!job.priced) continue;

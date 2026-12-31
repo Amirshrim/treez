@@ -4,7 +4,7 @@ Run: uv run --env-file .env backend/server.py
 """
 
 import asyncio
-import os
+import shutil
 import time
 from pathlib import Path
 from typing import Literal
@@ -22,7 +22,8 @@ from call import Call
 from checklist import SUBJECTS
 from login import LOGIN_SECONDS, OWNER, logins
 from price import BUSINESS
-from saved_call import SavedCall
+from sample_jobs import add_sample_jobs
+from saved_call import FILM, SavedCall, no_key
 
 PORT = 8100
 # Limits for one run of the backend, so an open address can't spend much: 6 calls of 3 minutes cost about $1.30
@@ -52,6 +53,7 @@ class Login(BaseModel):
 
 
 storage.prepare()
+add_sample_jobs()
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(owner.router)
 
@@ -93,7 +95,7 @@ def describe(who):
         return {"owner": True}
     job = storage.load_request(who)
     items = [{key: item.get(key, False) for key in ("id", "name", "icon", "points", "spoken")} for item in SUBJECTS[job["subject"]]["items"]]
-    return {"owner": False, "name": job["name"], "subject": job["subject"], "items": items, "sent": bool(job["sent_at"])}
+    return {"owner": False, "name": job["name"], "subject": job["subject"], "items": items, "sent": bool(job["sent_at"]), "example": no_key()}
 
 
 @app.put("/video")
@@ -118,7 +120,10 @@ async def save_video(request: Request):
 @app.post("/send")
 def send_to_dave(request: Request):
     job = logins.customer(request.cookies)
-    if not job["found"]:
+    if no_key() and not job["video"]:
+        shutil.copyfile(FILM, storage.videos() / f"{job['id']}.mp4")
+        storage.update_request(job["id"], video=f"{job['id']}.mp4")
+    elif not job["found"] and not job["video"]:  # a film alone is enough, for example when the AI failed
         raise HTTPException(409, "There is nothing to send yet.")
     storage.update_request(job["id"], sent_at=time.time())
 
@@ -149,7 +154,7 @@ async def call(phone: WebSocket):
     Counters.calls += 1
     try:
         start = await phone.receive_json()
-        talk = (Call if os.environ.get("OPENAI_API_KEY") else SavedCall)(job["subject"], start.get("language"), phone.send_json)
+        talk = (SavedCall if no_key() else Call)(job["subject"], start.get("language"), phone.send_json)
         running = asyncio.create_task(talk.run(start["offer"]))
         listening = asyncio.create_task(listen(phone, talk))
         await asyncio.wait([running, listening], return_when=asyncio.FIRST_COMPLETED)
@@ -177,7 +182,7 @@ def keep(job, checklist):
     """Saves what the film showed. A call that found nothing doesn't replace an earlier one."""
     if checklist.found:
         score = int(checklist.score() + 0.5)
-        storage.update_request(job["id"], found=checklist.found, answers=checklist.answers(), score=score, calls=job["calls"] + 1)
+        storage.update_request(job["id"], found=checklist.found, answers=checklist.answers(), score=score)
 
 
 async def listen(phone, talk):

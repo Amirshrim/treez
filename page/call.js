@@ -5,7 +5,16 @@ class LiveCall {
   constructor(onMessage, onEnd) { this.onMessage = onMessage; this.onEnd = onEnd; }
 
   // Must start from a tap: that lets the phone play the voice and ask for the camera
-  async start(language, video, voice) {
+  // Without a key, the backend plays a saved call, and we show its film instead of the camera
+  async start(language, video, voice, example) {
+    if (example) {
+      video.src = 'example.mp4';
+      await video.play();
+      this.video = Promise.resolve(null); // the backend already has this film
+      this.recordingSince = performance.now();
+      this.connect(language, '');
+      return;
+    }
     voice.play().catch(() => {});
     this.stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
@@ -22,9 +31,12 @@ class LiveCall {
     this.peer.createDataChannel('oai-events');
     await this.peer.setLocalDescription(await this.peer.createOffer());
     await this.addressesReady();
+    this.connect(language, this.peer.localDescription.sdp);
+  }
 
+  connect(language, offer) {
     this.backend = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/call`);
-    this.backend.onopen = () => this.backend.send(JSON.stringify({ language, offer: this.peer.localDescription.sdp }));
+    this.backend.onopen = () => this.backend.send(JSON.stringify({ language, offer }));
     this.backend.onclose = () => this.stop('The connection was lost.');
     this.backend.onmessage = async (e) => {
       if (this.over) return;

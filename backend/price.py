@@ -86,16 +86,15 @@ def questions_for(answers: dict[str, str]) -> list[str]:
 
 
 # Gives the customer's first estimate: every open question once in its cheapest and once in its most expensive way.
-# The height is the AI's best guess, and the page says which height it counted. None when we know too little.
+# An unsure height counts as the AI's guess and as "Not sure", so the owner's first price is always inside. None when we know too little.
 def price_range(found: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
     answers = {name: item["answer"] for name, item in found.items()}
     size = found.get("size", {}).get("seen", "Not sure")
     if "job" not in answers or size == "Not sure":
         return None
-    answers["size"] = size
-    possible = {}
+    possible = {"size": [size, answers["size"]]}
     for name in questions_for(answers):
-        if name != "crane":  # price_options already gives both prices
+        if name not in ("size", "crane"):  # price_options already gives both prices of a crane
             known = answers.get(name, "Not sure")
             possible[name] = [answer for answer in FACTORS[name]["answers"] if answer != "Not sure"] if known == "Not sure" else [known]
     prices = [
