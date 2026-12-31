@@ -4,250 +4,86 @@
 <meta charset="utf-8">
 <title>treez</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="site.css">
 <style>
-:root{color-scheme:light;--ink:#10241b;--soft:#51635a;--line:#e3e9e4;--mist:#f2f6f1;--hot:#ff6a2b;--leaf:#1f8a4c;--glass:rgba(13,28,21,.62);
-  --spring:cubic-bezier(.22,1.25,.36,1);--ease:cubic-bezier(.2,.8,.2,1)}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;background:#17392b;color:var(--ink);font:500 16px/1.45 Figtree,ui-rounded,system-ui,sans-serif;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:56px;-webkit-tap-highlight-color:transparent}
-h1,h2,p{margin:0}
-h1{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.025em}
-h2{font-size:24px;line-height:1.12;font-weight:800;letter-spacing:-.02em}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible+.boxes{outline:3px solid #1b6fe0;outline-offset:3px;border-radius:18px}
-svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-
-/* The phone: full screen on a real phone, a framed one on a computer */
-#phone{position:relative;width:100%;height:100dvh;overflow:hidden;background:linear-gradient(#8fd0f2,#dff2f7 55%,#8cc152 56%);flex:none;isolation:isolate}
-#yard,#video{position:absolute;inset:0;width:100%;height:100%;display:block}
-#video{object-fit:cover;background:#0b1511}
-@media(min-width:560px){#phone{width:min(390px,calc((100dvh - 32px)*.4621));min-width:330px;height:min(844px,calc(100dvh - 32px));border-radius:46px;box-shadow:0 0 0 9px #0b1511,0 30px 70px rgba(0,0,0,.45)}}
-
-/* Sheets */
-.sheet{position:absolute;inset:auto 0 0;background:#fff;border-radius:32px 32px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;transition:transform .55s var(--ease),visibility 0s .55s;box-shadow:0 -12px 40px rgba(16,36,27,.16);max-height:88%;overflow-y:auto}
-.sheet.on{transform:none;visibility:visible;transition:transform .6s var(--ease)}
-.soft{color:var(--soft)}
-.go{width:100%;min-height:58px;border-radius:20px;background:var(--hot);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .25s var(--spring)}
-.go:active,.round:active{transform:scale(.96)}
-.go:disabled{background:var(--line);color:#6a7a71;cursor:default}
-.quiet{width:100%;min-height:48px;font-weight:700;color:var(--ink);border-radius:16px}
-.stack{display:grid;gap:14px}
-
-/* Landing page */
-.field{font-weight:700;font-size:15px;display:grid;gap:5px}
-.field input{font:inherit;font-weight:500;font-size:17px;min-height:50px;border:2px solid var(--line);border-radius:16px;padding:0 14px;width:100%;color:var(--ink);background:#fff}
-.field input:focus{outline:0;border-color:var(--ink)}
-.small{font-size:14px;line-height:1.35}
-#mail{position:absolute;z-index:5;inset:calc(12px + env(safe-area-inset-top,0px)) 12px auto;background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 14px 44px rgba(16,36,27,.3);display:grid;gap:2px;font-size:15px;animation:drop .5s var(--ease)}
-#mail small{color:var(--soft);font-size:13px}
-@keyframes drop{from{transform:translateY(-140%)}}
-
-#example{background:#ffc02e;color:#10241b;border-radius:14px;padding:8px 12px;font-weight:700;font-size:14px;text-align:center}
-#example[hidden]{display:none}
-
-#estimate{background:var(--mist);border-radius:20px;padding:15px 17px}
-#estimate strong{display:block;font-size:31px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
-#estimate small,#estimate p{color:var(--soft);font-size:15px;line-height:1.35}
-#estimate strong:empty{display:none}
-
-/* The code */
-.code{position:relative;display:block}
-.code input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;font-size:16px;border:0;text-transform:uppercase}
-.boxes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;pointer-events:none}
-.boxes b{height:60px;border-radius:16px;background:var(--mist);border:2px solid transparent;display:grid;place-items:center;font-size:26px;font-weight:800;transition:.2s var(--spring)}
-.boxes b.full{background:#fff;border-color:var(--ink)}
-.boxes b.next{border-color:var(--hot);background:#fff}
-.bad{animation:shake .4s}
-@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
-
-/* Private space */
-.top{position:absolute;inset:0 0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;opacity:0;visibility:hidden;transition:.4s}
-.top.on{opacity:1;visibility:visible}
-.pill{background:#fff;border-radius:99px;padding:9px 15px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:7px;box-shadow:0 4px 16px rgba(16,36,27,.14)}
-.pill .i{width:18px;height:18px}
-.row{display:flex;align-items:center;gap:14px}
-.row>div:not(.big){flex:1}
-.trip{display:grid;gap:0}
-.trip .row{padding:11px 0;position:relative}
-.trip .row+.row{border-top:1px solid var(--line)}
-.ico{width:46px;height:46px;border-radius:15px;background:var(--mist);display:grid;place-items:center;flex:none}
-.ico.now{background:var(--hot)}
-.trip b{display:block;font-weight:700}
-.trip small,.finds small{color:var(--soft);font-size:14px;display:block;line-height:1.35}
-
-/* Guide */
-#cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -22px;scrollbar-width:none}
-#cards::-webkit-scrollbar{display:none}
-.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 22px;display:grid;gap:10px;align-content:start}
-.card .ico{width:58px;height:58px;border-radius:19px;background:var(--ink);color:#fff}
-.card .ico svg{width:30px;height:30px}
-.dots{display:flex;gap:6px;justify-content:center;padding:4px 0}
-.dots i{width:8px;height:8px;border-radius:9px;background:var(--line);transition:.35s var(--ease)}
-.dots i.on{width:26px;background:var(--ink)}
-
-/* Camera view */
-#cam{position:absolute;inset:0;pointer-events:none;color:#fff;opacity:0;visibility:hidden;transition:.45s}
-#cam.on{opacity:1;visibility:visible}
-#cam button{pointer-events:auto}
-.shade{position:absolute;inset:0;background:linear-gradient(rgba(8,20,14,.5),transparent 20%,transparent 60%,rgba(8,20,14,.55))}
-.bar{position:absolute;inset:calc(16px + env(safe-area-inset-top,0px)) 16px auto;display:flex;align-items:center;justify-content:space-between}
-.round{width:46px;height:46px;border-radius:50%;background:var(--glass);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);display:grid;place-items:center;transition:transform .25s var(--spring)}
-.rec{background:var(--glass);border-radius:99px;padding:8px 14px;font-weight:700;font-size:15px;display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
-.rec i{width:10px;height:10px;border-radius:50%;background:#ff4438;animation:blink 1.4s infinite}
-@keyframes blink{50%{opacity:.25}}
-#ring{position:relative;width:64px;height:64px;border-radius:50%;background:var(--glass);display:grid;place-items:center;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
-#ring svg,.big svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:5;stroke-linecap:round}
-#ring circle,.big circle{transition:stroke-dashoffset .9s var(--ease)}
-#ring.pop{animation:pop .5s var(--spring)}
-@keyframes pop{40%{transform:scale(1.22)}}
-
-.dock{position:absolute;inset:auto 12px calc(14px + env(safe-area-inset-bottom,0px));background:var(--glass);backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6);border-radius:30px;padding:16px;display:grid;gap:14px}
-#chips{display:flex;gap:7px}
-#chips span{flex:1 1 0;height:42px;border-radius:14px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:14px;transition:.45s var(--ease);overflow:hidden;white-space:nowrap}
-#chips em{font-style:normal;display:none}
-#chips .now{flex:none;padding:0 13px;background:#fff;color:var(--ink)}
-#chips .now em{display:inline}
-#chips .ok{background:#35b86b;color:#06210f}
-#chips .half{background:#ffc02e;color:#2b1c00}
-#chips .miss{opacity:.5}
-#chips svg{width:21px;height:21px}
-.say{display:flex;gap:13px;align-items:center;min-height:62px}
-.say p{font-size:19px;line-height:1.22;font-weight:700;letter-spacing:-.01em;flex:1}
-.wave{display:flex;gap:3px;align-items:center;width:30px;height:32px;flex:none}
-.wave i{flex:1;height:100%;border-radius:4px;background:var(--hot);transform:scaleY(.22)}
-.talk .wave i{animation:wave .7s infinite alternate ease-in-out}
-.wave i:nth-child(2){animation-delay:-.3s!important}.wave i:nth-child(3){animation-delay:-.55s!important}.wave i:nth-child(4){animation-delay:-.15s!important}
-@keyframes wave{to{transform:scaleY(1)}}
-.acts{display:flex;gap:8px}
-.acts button{flex:1;min-height:44px;border-radius:14px;background:rgba(255,255,255,.14);font-weight:700;font-size:15px}
-#finish{background:var(--hot)!important;color:var(--ink)}
-
-/* Result */
-.big{position:relative;width:104px;height:104px;display:grid;place-items:center;font-size:32px;font-weight:800;letter-spacing:-.03em;flex:none}
-.finds{display:grid}
-.finds .row{padding:10px 0;border-top:1px solid var(--line)}
-.finds img,.finds .ico{width:58px;height:58px;border-radius:16px;object-fit:cover;flex:none}
-.finds b{font-weight:700}
-.mark{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#d8f3e2;color:#0f6a35;flex:none}
-.mark svg{width:16px;height:16px;stroke-width:3.4}
-.mark.half{background:#ffe9b8;color:#7a4300}.mark.miss{background:var(--mist);color:var(--soft)}
-.leaf{position:absolute;top:-30px;width:18px;height:18px;border-radius:2px 90% 2px 90%;opacity:0;animation:fall 2.8s ease-in forwards;pointer-events:none}
-@keyframes fall{8%{opacity:1}to{transform:translate(var(--dx),900px) rotate(620deg);opacity:1}}
-
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.leaf{display:none}}
+/* White words straight on a dark forest: a light first line, a very bold second one */
+body{min-height:100dvh;color:#fff;background:#0a130d;display:grid;grid-template-rows:auto 1fr auto;padding:calc(18px + env(safe-area-inset-top,0px)) 24px calc(14px + env(safe-area-inset-bottom,0px))}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,14,9,.6),rgba(6,14,9,.12) 26%,rgba(6,14,9,.5) 52%,rgba(6,14,9,.88))}
+.scene img[src*=road]{object-position:58% 50%}
+.scene img[src*=autumn]{object-position:88% 50%}
+.scene img[src*=sunrise]{object-position:36% 50%}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:16px}
+#company{font-weight:800;border-bottom:3px solid var(--panel);padding-bottom:3px}
+header a{min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:none}
+main{align-self:end;width:100%;max-width:560px;padding:26vh 0 22px}
+main form,main section{display:grid;gap:16px}
+h1{font-size:clamp(30px,9vw,54px);font-weight:300;line-height:1;text-transform:uppercase;letter-spacing:-.02em}
+h1 b{display:block;font-size:1.72em;font-weight:900;line-height:.92;letter-spacing:-.045em}
+main p{color:#e6eee8;max-width:42ch}
+.field input{background:rgba(255,255,255,.14);border:1.500px solid rgba(255,255,255,.75);border-radius:99px;color:#fff;padding:0 24px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.field input:focus{border-color:var(--panel);background:rgba(10,19,13,.6)}
+.go,.choice{border-radius:99px;background:var(--panel);color:var(--ink)}
+.choice{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;text-align:left;padding:16px 26px;transition:transform .25s var(--ease)}
+.choice:active{transform:scale(.98)}
+.choice:disabled{opacity:.6}
+.choice b{display:block;font-size:20px;line-height:1.2;font-weight:800}
+.choice span{font-size:15px}
+.choice svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.links{display:flex;flex-wrap:wrap;gap:4px 24px}
+.links .quiet{display:flex;align-items:center}
+#problem{font-weight:700;margin-top:14px;color:#ffd9a8}
+footer{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12px;color:#d5dfd8}
+/* Where the customer is: 1, 2, 3 */
+#dots{display:flex;align-items:center;list-style:none;margin:0;padding:0;font-size:14px;font-weight:700}
+#dots li{width:30px;height:30px;border:1.500px solid rgba(255,255,255,.65);border-radius:50%;display:grid;place-items:center}
+#dots li+li{margin-left:26px;position:relative}
+#dots li+li::before{content:"";position:absolute;right:calc(100% + 5px);width:18px;border-top:1.500px solid rgba(255,255,255,.65)}
+#dots .on{background:var(--panel);border-color:var(--panel);color:var(--ink)}
+@media(min-width:900px){
+  body{padding:30px 64px 24px}
+  main{align-self:center;padding:24px 0}
+  .scene::after{background:linear-gradient(90deg,rgba(6,14,9,.82),rgba(6,14,9,.4) 48%,rgba(6,14,9,.1) 75%,rgba(6,14,9,.3))}
+  .scene img{object-position:50% 50%!important}
+}
 </style>
 </head>
 <body>
-<main id="phone">
-  <canvas id="yard" aria-hidden="true"></canvas>
-  <video id="video" playsinline muted hidden></video>
-  <audio id="voice" autoplay></audio>
+<div class="scene" aria-hidden="true"><img src="photos/road.webp" alt="" class="on"><img src="photos/autumn.webp" alt=""><img src="photos/sunrise.webp" alt=""></div>
 
-  <div class="top" id="hometop"><span class="pill"><svg class="i"><use href="#lock"/></svg>Private to you and Dave</span></div>
+<header><span id="company">treez</span><a href="owner.html">Business sign in</a></header>
 
-  <div id="mail" role="status" hidden><b>Email from Dave's Tree Service</b><span id="mailtext"></span><small>Shown here because this demo has no mail account</small></div>
+<main>
+  <form id="start">
+    <h1>What will your <b>tree cost?</b></h1>
+    <p>Film it with your phone, and see a price range right away.</p>
+    <label class="field">Your email<input name="email" type="email" required maxlength="120" autocomplete="email" inputmode="email"></label>
+    <button class="go">Get my quote</button>
+    <p class="small">New here? You make your user on the next step.</p>
+  </form>
 
-  <section class="sheet on" id="welcome"><div class="stack">
-    <div><p class="soft"><b>Dave's Tree Service</b></p><h1>Tree work, priced from your phone</h1></div>
-    <div class="trip">
-      <div class="row"><span class="ico now"><svg class="i"><use href="#video-i"/></svg></span><div><b>Film your tree</b><small>A live guide tells you what to show</small></div></div>
-      <div class="row"><span class="ico"><svg class="i"><use href="#target"/></svg></span><div><b>See a price range</b><small>Right after you film</small></div></div>
-      <div class="row"><span class="ico"><svg class="i"><use href="#shield"/></svg></span><div><b>Dave confirms the price</b><small>He watches your film and emails the quote</small></div></div>
-    </div>
-    <button class="go" id="start">Get my quote</button>
-    <button class="quiet" id="havecode">I already have a code</button>
-  </div></section>
-
-  <section class="sheet" id="details"><form class="stack" id="quoteform">
-    <div><h1>Who is it for?</h1><p class="soft" style="margin-top:6px">We open a private page for you, and email you the link.</p></div>
+  <form id="details" hidden>
+    <h1>Nice to <b>meet you</b></h1>
     <label class="field">Name<input name="name" required maxlength="80" autocomplete="name"></label>
-    <label class="field">Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
-    <label class="field">Address<input name="address" maxlength="120" autocomplete="street-address"></label>
-    <label class="field">Phone, if you like<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
-    <p class="soft small">Only Dave sees your video. It is deleted after 30 days. While you film, an AI from OpenAI watches and listens.</p>
-    <button class="go" id="request">Open my page</button>
-    <button class="quiet" type="button" id="backtostart">Back</button>
-    <p class="soft" id="requestmsg" role="status"></p>
-  </form></section>
+    <label class="field">Phone<input name="phone" type="tel" required maxlength="30" autocomplete="tel"></label>
+    <label class="field">Address of the tree<input name="address" required maxlength="120" autocomplete="street-address"></label>
+    <button class="go">Create my user</button>
+    <button class="quiet" type="button" data-back>Use another email</button>
+  </form>
 
-  <section class="sheet" id="code"><form class="stack" id="codeform">
-    <h1>Enter your code</h1>
-    <p class="soft" id="codemsg" role="status">It is in the email we sent you.</p>
-    <label class="code" id="codebox"><input id="invite" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-label="Code, 6 characters"><span class="boxes" id="boxes"></span></label>
-    <button class="go" id="open" disabled>Log in</button>
-    <button class="quiet" type="button" id="backtoform">Back</button>
-  </form></section>
-
-  <section class="sheet" id="home"><div class="stack">
-    <div><h1 id="hello">Hi</h1><p class="soft" style="margin-top:6px">Dave's Tree Service wants to see the tree in your backyard.</p></div>
-    <div class="trip">
-      <div class="row"><span class="ico now"><svg class="i"><use href="#video-i"/></svg></span><div><b>Film the tree</b><small>We guide you, step by step</small></div></div>
-      <div class="row"><span class="ico"><svg class="i"><use href="#q"/></svg></span><div><b>Answer a few quick questions</b><small>Just say the answer</small></div></div>
-      <div class="row"><span class="ico"><svg class="i"><use href="#truck"/></svg></span><div><b>Dave gets your film</b><small>He checks it and emails you a price</small></div></div>
-    </div>
-    <button class="go" id="toguide">Let's go</button>
-  </div></section>
-
-  <section class="sheet" id="guide"><div class="stack">
-    <div id="cards" tabindex="0" aria-label="Guide">
-      <div class="card"><span class="ico"><svg class="i"><use href="#target"/></svg></span><h2>Hold your phone up</h2><p class="soft">The guide sees what your camera sees. Show one thing at a time, and hold still for a moment.</p></div>
-      <div class="card"><span class="ico"><svg class="i"><use href="#sound"/></svg></span><h2>Listen as you go</h2><p class="soft">An AI voice guides you live. You can talk back and ask. Everything is written on screen too.</p></div>
-      <div class="card"><span class="ico"><svg class="i"><use href="#shield"/></svg></span><h2>Stay clear, we'll zoom</h2><p class="soft">Never go near wires or under loose branches. Stop before you film, and lower the phone when you walk.</p></div>
-    </div>
-    <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
-    <button class="go" id="next">Next</button>
-    <button class="quiet" id="lang"></button>
-  </div></section>
-
-  <section id="cam" aria-label="Camera">
-    <div class="shade"></div>
-    <div class="bar">
-      <button class="round" id="quit" aria-label="Close camera"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <span class="rec"><i></i><span id="clock">0:00</span></span>
-      <div id="ring" role="img" aria-label="Details score"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" stroke="rgba(255,255,255,.25)"/><circle id="arc" cx="32" cy="32" r="28" stroke="#ff6a2b"/></svg><span id="score">0</span></div>
-    </div>
-    <div class="dock">
-      <div id="chips"></div>
-      <p id="example" hidden>Example without the AI: words from earlier real calls, no sound</p>
-      <div class="say" id="say"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p id="line" aria-live="polite"></p></div>
-      <div class="acts"><button id="mute" aria-pressed="false">Mute me</button><button id="finish">Finish</button></div>
-    </div>
+  <section id="choose" hidden>
+    <h1><span id="welcome"></span> <b>Show us the tree</b></h1>
+    <button class="choice" id="film">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="13" height="12" rx="3"/><path d="M15.500 11l6-3.500v9l-6-3.500"/></svg>
+      <div><b>Guided video quote</b><span>A live guide helps you. About 3 minutes</span></div>
+    </button>
+    <p class="small">We email you a code to start. Only <span data-owner></span> sees your film, and it is deleted after 30 days. While you film, an AI from OpenAI watches and listens.</p>
+    <div class="links"><a class="quiet" id="phone"></a><button class="quiet" type="button" data-back>Use another email</button></div>
   </section>
-
-  <section class="sheet" id="result"><div class="stack">
-    <div class="row"><div class="big"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" stroke="#e3e9e4"/><circle id="arc2" cx="32" cy="32" r="28" stroke="#ff6a2b"/></svg><span id="score2">0</span></div><div><h2 id="headline"></h2><p class="soft" id="sub" style="margin-top:6px"></p></div></div>
-    <div id="estimate"><small id="estimate-top"></small><strong id="estimate-price"></strong><p id="estimate-text"></p></div>
-    <button class="go" id="send">Send to Dave</button>
-    <div class="finds" id="finds"></div>
-    <button class="quiet" id="again">Film again</button>
-  </div></section>
+  <p id="problem" role="alert" hidden></p>
 </main>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="tree" viewBox="0 0 24 24"><path d="M12 22v-9M12 16l3-2.5M7 14a4.5 4.5 0 0 1-1-8.500A6 6 0 0 1 17.500 5.500 4.500 4.500 0 0 1 17 14z"/></symbol>
-<symbol id="wire" viewBox="0 0 24 24"><path d="M13 2L5 13.500h6L10 22l9-12h-6.500z"/></symbol>
-<symbol id="house" viewBox="0 0 24 24"><path d="M3 11.500L12 4l9 7.500M5.500 10v10h13V10M10 20v-5.500h4V20"/></symbol>
-<symbol id="trunk" viewBox="0 0 24 24"><path d="M8 2c1 7 .5 13-3 20M16 2c-1 7-.5 13 3 20"/><ellipse cx="12" cy="12" rx="1.700" ry="3"/></symbol>
-<symbol id="gate" viewBox="0 0 24 24"><path d="M4 21V5M20 21V5M4 9h16M4 17h16M9 9v8M15 9v8"/></symbol>
-<symbol id="path" viewBox="0 0 24 24"><path d="M3 20h18M3 20L21 8M15.500 7.500L21 8l-1 5.500"/></symbol>
-<symbol id="stump" viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="7" ry="3"/><path d="M5 8c0 5-.5 8-2.500 11h19C19.500 16 19 13 19 8M12 8h.01"/></symbol>
-<symbol id="wood" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="17" cy="16" r="4"/><circle cx="12" cy="7.500" r="4"/></symbol>
-<symbol id="saw" viewBox="0 0 24 24"><path d="M3 9h11l7 3-7 3H3zM3 15v3h5v-3M6 9V6h5v3"/></symbol>
-<symbol id="truck" viewBox="0 0 24 24"><path d="M2 6h12v11H2zM14 10h4.500l3.500 4v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/></symbol>
-<symbol id="q" viewBox="0 0 24 24"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300M12 18.500h.01"/></symbol>
-<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-<symbol id="video-i" viewBox="0 0 24 24"><rect x="2.500" y="6" width="13" height="12" rx="3"/><path d="M15.500 11l6-3.500v9l-6-3.500"/></symbol>
-<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
-<symbol id="sound" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
-<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.200 7.600-8 9-4.800-1.400-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></symbol>
-<symbol id="tick" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
-<symbol id="eye" viewBox="0 0 24 24"><path d="M12 5v8M12 18.500h.01"/></symbol>
-</defs></svg>
-<script src="three.min.js"></script>
-<script src="yard.js"></script>
-<script src="call.js"></script>
-<script src="app.js"></script>
+<footer><ol id="dots" aria-label="Steps"><li>1</li><li>2</li><li>3</li></ol><span id="credit"></span></footer>
+<script src="landing.js"></script>
 </body>
 </html>

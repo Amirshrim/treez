@@ -1,0 +1,14 @@
+/* A coloured card over the camera: the height measurement (measure.js) and the plain film of a visit (visit.js) */
+.overlay{position:fixed;inset:0;z-index:10;background:#0b1511;color:#10241b;font:600 18px/1.35 Figtree,system-ui,sans-serif;display:grid;align-content:end;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+#phone .overlay{position:absolute}
+.overlay video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-height:none;border-radius:0}
+.overlay .cross{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border:4px solid #c9f26b;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.4),inset 0 0 0 2px rgba(0,0,0,.4)}
+.overlay .cross::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#c9f26b;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.overlay .card{position:relative;background:#c9f26b;border-radius:32px;padding:22px 20px;display:grid;gap:14px}
+.overlay h2{margin:0;font-size:29px;line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.overlay p,.overlay ul{margin:0}.overlay ul{padding-left:22px;display:grid;gap:4px}
+.overlay button{font:inherit;font-weight:800;border:0;min-height:58px;border-radius:20px;background:#10241b;color:#fff;cursor:pointer;touch-action:manipulation}
+.overlay button.plain{background:none;color:#10241b;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.overlay .steps{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;text-align:center}
+.overlay .steps input{font:800 44px/1 Figtree,system-ui,sans-serif;width:100%;height:64px;text-align:center;border:0;border-radius:20px;background:#fff;color:inherit}
+.overlay button:focus-visible,.overlay input:focus-visible{outline:3px solid #1b6fe0;outline-offset:2px}

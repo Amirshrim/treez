@@ -11,6 +11,7 @@ import time
 from openai import AsyncOpenAI
 
 from checklist import Checklist
+from height import may_measure
 from price import price_range
 from prompts import CLOSING, GREETING, LANGUAGES, MOVING_ON, SAFE_LINE, SAVE, UNSAFE, meanings, save_tool, talk
 
@@ -22,9 +23,10 @@ ITEM_SECONDS = 20  # after this long on one item, move on to another
 
 
 class Call:
-    def __init__(self, language, to_phone):
+    def __init__(self, language, to_phone, business):
         self.list = Checklist()
         self.language = language if language in LANGUAGES else "en"
+        self.business = business  # the company, for its rates and its owner's name
         self.to_phone = to_phone  # sends one message to the phone
         self.caption = ""
         self.last_voice = time.monotonic()
@@ -39,7 +41,7 @@ class Call:
         nothing = {"data_channel": {"allowed_client_events": [], "allowed_server_events": []}}
         session = {
             "model": LIVE_MODEL,
-            "instructions": talk(self.language),
+            "instructions": talk(self.language, self.business["owner"]),
             "client": nothing,
             "delegation": {
                 "type": "responses",
@@ -136,7 +138,14 @@ class Call:
             found = self.list.found[item]
             print("Saved:", json.dumps(detail, ensure_ascii=False), flush=True)
             shown = {"id": item, "state": found["state"], "note": found["note"], "moment": moment}
-            await self.to_phone({"found": shown, "score": self.list.score(), "range": price_range(self.list.found)})
+            await self.to_phone(
+                {
+                    "found": shown,
+                    "score": self.list.score(),
+                    "range": price_range(self.list.found, self.business["rates"]),
+                    "measure": may_measure(self.list.found),
+                }
+            )
 
     async def handle_saving(self, event, moment):
         """The saving model asks us to save an item; we save it and answer with what is still missing."""

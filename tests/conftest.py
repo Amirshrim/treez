@@ -12,6 +12,7 @@ os.environ["DATA_FOLDER"] = tempfile.mkdtemp()  # before the backend is imported
 def fresh_data(monkeypatch, tmp_path):
     import server
     import storage
+    import visit
     from login import Logins
 
     for name in ("MAIL_USER", "MAIL_PASSWORD"):
@@ -22,3 +23,4 @@ def fresh_data(monkeypatch, tmp_path):
     monkeypatch.setattr(server.logins, "__dict__", Logins().__dict__)
     server.Counters.calls = server.Counters.requests = 0
     server.Counters.busy = False
+    visit.Counters.checks = 0

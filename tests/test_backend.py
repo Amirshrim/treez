@@ -6,18 +6,24 @@ import pytest
 from fastapi.testclient import TestClient
 
 import call
+import film_check
+import mail
 import server
 import storage
+import visit
+from businesses import BUSINESSES
 from call import Call
-from checklist import ITEMS, Checklist
+from checklist import FILMED, ITEMS, Checklist, answers_of
 from fake_openai import FakeModel, fake_client
-from price import BUSINESS, price_options, price_range
+from height import Reading, height, height_detail, measure
+from price import price_options, price_range
 from prompts import UNSAFE, talk
 from questions import FACTORS
 from sample_jobs import add_sample_jobs
 
 SITE = {"host": "testserver", "origin": "https://testserver"}
-KAREN = {"name": "Karen Hill", "email": "Karen@example.com", "phone": "", "address": "1 Oak St"}
+KAREN = {"name": "Karen Hill", "email": "Karen@example.com", "phone": "555 0100", "address": "1 Oak St"}
+DAVE, MARCUS = BUSINESSES.values()
 
 
 @pytest.fixture
@@ -33,7 +39,7 @@ def log_in(phone):
 
 
 def log_in_as_owner(phone):
-    assert phone.post("/login", json={"code": server.logins.owner_code}).json() == {"owner": True}
+    assert phone.post("/owner/login", json={"code": server.logins.new_owner_code("dave")}).status_code == 200
 
 
 def test_points_add_up_to_100():
@@ -50,8 +56,8 @@ def test_uncertain_is_half_and_can_be_improved():
 def test_an_item_asked_in_vain_waits_behind_the_others():
     c = Checklist()
     c.tries["job"] = 1
-    assert c.next()["id"] == "size"
-    c.tries = dict.fromkeys(ITEMS, 2)
+    assert c.next()["id"] == "wires"
+    c.tries = dict.fromkeys(FILMED, 2)
     assert c.next() is None
 
 
@@ -69,10 +75,138 @@ def test_safe_lines_pass(line):
 
 def test_the_same_email_is_the_same_customer(phone):
     log_in(phone)
-    phone.post("/requests", json=KAREN | {"email": "karen@EXAMPLE.com", "name": "Karen H."})
+    assert phone.post("/user", json={"email": "karen@EXAMPLE.com"}).json() == {"known": True}
+    phone.post("/requests", json={"email": "karen@EXAMPLE.com", "name": "Someone else"})
     with storage.database() as db:
-        assert [tuple(row) for row in db.execute("SELECT name, email FROM customers")] == [("Karen H.", "karen@example.com")]
+        assert [tuple(row) for row in db.execute("SELECT name, email FROM customers")] == [("Karen Hill", "karen@example.com")]
         assert db.execute("SELECT count(*) FROM requests").fetchone()[0] == 2
+
+
+def test_a_new_customer_needs_a_name_and_a_phone(phone):
+    assert phone.post("/user", json={"email": "new@example.com"}).json() == {"known": False}
+    assert phone.post("/requests", json={"email": "new@example.com"}).status_code == 422
+
+
+def test_with_a_mail_account_the_code_is_only_in_the_email(phone, monkeypatch):
+    monkeypatch.setattr(mail, "is_real", lambda: True)
+    monkeypatch.setattr(mail, "send", lambda *_: True)
+    assert phone.post("/requests", json=KAREN).json() == {"emailed": True}
+    monkeypatch.setattr(mail, "send", lambda *_: False)
+    assert phone.post("/requests", json=KAREN).status_code == 502
+
+
+def test_an_owner_signs_in_with_a_code_that_works_once(phone):
+    unknown, known = (phone.post("/owner/code", json={"email": email}).json() for email in ("nobody@example.com", DAVE["email"]))
+    assert unknown == known and "code" not in known
+    code = next(iter(server.logins.owner_codes))
+    assert phone.post("/login", json={"code": code}).status_code == 401  # not a customer's code
+    assert phone.post("/owner/login", json={"code": code}).status_code == 200
+    assert phone.post("/owner/login", json={"code": code}).status_code == 401
+
+
+def test_a_company_sees_only_its_own_jobs(phone):
+    number = film_and_send(phone, **OAK)
+    code = server.logins.new_owner_code(MARCUS["link"])
+    phone.post("/owner/login", json={"code": code})
+    assert phone.get("/jobs").json()["jobs"] == [] and phone.get(f"/jobs/{number}/video").status_code == 404
+    assert phone.post(f"/jobs/{number}/approve", json={"price": 1, "with_crane": False}).status_code == 404
+
+
+def test_the_owner_gets_a_message_after_each_film(phone):
+    number = film_and_send(phone, **OAK, wires="Near or touching")
+    with storage.database() as db:
+        email = db.execute("SELECT * FROM emails ORDER BY id DESC").fetchone()
+    assert email["recipient"] == DAVE["email"] and "$4,780 or" in email["body"] and "People only" in email["body"]
+    assert f"owner.html#{number}" in email["body"] and "555 0100" in email["body"] and "call the utility" in email["body"]
+
+
+def start_visit(phone):
+    assert phone.post("/visits", json=KAREN).status_code == 401
+    log_in_as_owner(phone)
+    return phone.post("/visits", json=KAREN).json()["number"]
+
+
+PICTURES = {"pictures": [{"picture": "data:image/jpeg;base64,AAAA", "second": 3}, {"picture": "data:image/jpeg;base64,BBBB", "second": 9}]}
+WORDS = "Take it down. It's a seventy foot oak, no wires. Grind the stump and haul it all."
+SEEN = [
+    film_check.Answer(question="job", answer="Removal", his_words="take it down", sure=True, second=0, note="Removal"),
+    film_check.Answer(question="size", answer="60 to 80 ft", his_words="seventy foot oak", sure=True, second=3, note="About 70 feet"),
+    film_check.Answer(question="wires", answer="None", his_words="no wires", sure=True, second=3, note="Said"),
+    film_check.Answer(question="under", answer="House, pool or fence", his_words="", sure=True, second=8, note="A fence"),
+    film_check.Answer(question="access", answer="People only", his_words="", sure=False, second=8, note="Narrow gate"),
+    film_check.Answer(question="crane", answer="No", his_words="no crane needed", sure=True, second=0, note="Made up"),
+    film_check.Answer(question="roof", answer="Yes", his_words="", sure=True, second=0, note="Not in the table"),
+]
+
+
+def test_a_plain_film_fills_the_table_and_the_price_waits(phone, monkeypatch):
+    monkeypatch.setattr(visit, "listen", lambda *_: WORDS)
+    monkeypatch.setattr(film_check, "ask_agent", lambda *_: SEEN)
+    number = start_visit(phone)
+    phone.post(f"/jobs/{number}", json={"answers": {"access": "Truck or loader"}})  # the owner's own answer stays
+    assert phone.put(f"/visits/{number}/film", content=b"film", headers={"content-type": "video/mp4"}).status_code == 200
+    job = phone.post(f"/visits/{number}/check", json=PICTURES).json()
+    assert job["answers"] == {
+        "job": "Removal", "size": "60 to 80 ft", "wires": "Not sure", "under": "House, pool or fence", "access": "Truck or loader"
+    }  # fmt: skip
+    assert job["found"]["under"]["picture"].endswith("BBBB") and job["found"]["size"]["picture"] is None
+    assert job["open"] == ["wires", "drag", "trunk", "stump", "haul"] and job["price_hidden"] and job["options"] == []
+    rest = {"wires": "None", "drag": "Short and flat", "trunk": "None seen", "stump": "Yes", "haul": "Yes"}
+    job = phone.post(f"/jobs/{number}", json={"answers": rest}).json()
+    assert not job["price_hidden"] and len(job["options"]) == 2
+
+
+def test_when_the_agent_fails_a_voice_recording_fills_the_table(phone, monkeypatch):
+    number = start_visit(phone)
+
+    def broken(*_):
+        raise film_check.CheckFailed("The AI is not answering right now.")
+
+    monkeypatch.setattr(visit, "listen", broken)
+    monkeypatch.setattr(film_check, "ask_agent", broken)
+    assert phone.post(f"/visits/{number}/check", json=PICTURES).status_code == 502
+    assert phone.post(f"/visits/{number}/voice", content=b"sound", headers={"content-type": "audio/mp4"}).status_code == 502
+    monkeypatch.setattr(visit, "listen", lambda *_: WORDS)
+    monkeypatch.setattr(film_check, "ask_agent", lambda *_: SEEN)
+    job = phone.post(f"/visits/{number}/voice", content=b"sound", headers={"content-type": "audio/mp4"}).json()
+    assert job["answers"] == {"job": "Removal", "size": "60 to 80 ft", "wires": "Not sure"}  # only what was really said
+
+
+def test_a_visit_without_a_key_uses_the_saved_answers(phone, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY")
+    number = start_visit(phone)
+    job = phone.post(f"/visits/{number}/check", json=PICTURES).json()
+    assert job["answers"]["wires"] == "Near or touching" and "size" in job["open"] and job["price_hidden"]
+    assert phone.post(f"/visits/{number}/voice", content=b"sound").status_code == 502
+
+
+def test_the_height_from_steps_and_angles():
+    assert round(height(Reading(steps=20, base=-6, top=45))) == 55  # 50 feet away: 50 up and 5 down
+    assert round(height(Reading(steps=20, base=6, top=45))) == 45  # the tree stands on a slope
+    assert measure([Reading(steps=20, base=-6, top=45), Reading(steps=22, base=-5, top=42)]) == (46, 64)
+
+
+@pytest.mark.parametrize("second, why", [((20, -6, 70), "too close"), ((20, 40, 10), "lower"), ((20, -6, 20), "too far apart")])
+def test_a_strange_height_is_measured_again(second, why):
+    steps, base, top = second
+    assert why in measure([Reading(steps=20, base=-6, top=45), Reading(steps=steps, base=base, top=top)])
+
+
+def test_a_height_between_two_groups_stays_open():
+    assert height_detail(40, 55)["answer"] == "30 to 60 ft"
+    between = height_detail(52, 70)
+    assert between["answer"] == "Not sure" and between["groups"] == ["30 to 60 ft", "60 to 80 ft"] and between["state"] == "half"
+
+
+def test_the_customer_measures_only_a_safe_tree(phone):
+    readings = {"readings": [{"steps": 20, "base": -6, "top": 45}, {"steps": 25, "base": -5, "top": 38}]}
+    job = storage.request_by_code(log_in(phone))
+    for wires, trunk, allowed in (("Near or touching", "None seen", False), ("None", "Rot, hollow or dead", False), ("None", "None seen", True)):
+        storage.update_request(job["id"], found=filmed(job="Removal", wires=wires, trunk=trunk))
+        answer = phone.post("/height", json=readings)
+        assert (answer.status_code == 200) == allowed
+    assert answer.json()["found"]["groups"] == ["30 to 60 ft", "60 to 80 ft"]
+    assert storage.load_request(job["id"])["answers"]["size"] == "Not sure"
 
 
 def test_a_bad_email_is_refused(phone):
@@ -90,7 +224,7 @@ def test_login(phone):
 def test_too_many_wrong_codes_lock_the_login(phone):
     for _ in range(10):
         phone.post("/login", json={"code": "WRONG1"})
-    assert phone.post("/login", json={"code": server.logins.owner_code}).status_code == 429
+    assert phone.post("/login", json={"code": "RIGHT2"}).status_code == 429
 
 
 @pytest.mark.parametrize("change", ["no login", "other site", "all used", "busy", "owner"])
@@ -117,8 +251,13 @@ def test_a_call_fills_the_checklist(phone, monkeypatch):
         assert "העץ" in line.receive_json()["caption"]
         for moment, second in (("d1", 7.5), ("d2", 9)):  # a later picture must not replace the first one's
             line.send_json({"id": moment, "picture": "data:image/jpeg;base64,AAAA", "second": second})
-        model.call_tool("size", "60 to 80 ft", moment="d1")
-        assert line.receive_json() == {"found": {"id": "size", "state": "ok", "note": "note", "moment": "d1"}, "score": 15.0, "range": None}
+        model.call_tool("access", "People only", moment="d1")
+        assert line.receive_json() == {
+            "found": {"id": "access", "state": "ok", "note": "note", "moment": "d1"},
+            "score": 15.0,
+            "range": None,
+            "measure": False,
+        }
         model.happen("session.output_transcript.delta", delta=" צעד אחורה")
         line.receive_json()
         model.last_words = "stump"
@@ -126,13 +265,14 @@ def test_a_call_fills_the_checklist(phone, monkeypatch):
         while "ended" not in (message := line.receive_json()):
             assert "problem" not in message
     saved = storage.request_by_code(code)
-    assert saved["score"] == 20 and saved["found"]["size"]["second"] == 7.5 and saved["found"]["size"]["picture"]
+    assert saved["score"] == 20 and saved["found"]["access"]["second"] == 7.5 and saved["found"]["access"]["picture"]
     kinds = [event["type"] for event in model.sent]
     assert kinds.index("response.item.create") < kinds.index("response.create")
     assert any("נשארים במקום" in event.get("content", "") for event in model.sent)
     assert settings["client"]["data_channel"]["allowed_client_events"] == [] and not server.Counters.busy
 
 
+GROUPS_IN_FEET = {"Up to 30 ft": (20, 28), "30 to 60 ft": (40, 55), "60 to 80 ft": (62, 78), "Over 80 ft": (90, 120), "Not sure": (52, 70)}
 OAK = {
     "job": "Removal",
     "size": "60 to 80 ft",
@@ -145,14 +285,22 @@ OAK = {
 }
 
 
+def filmed(size=None, **answers):
+    """What a film and a height measurement leave behind."""
+    c = Checklist()
+    for item, answer in answers.items():
+        assert c.save(item, answer, True, "seen", None, 3)
+    if size:
+        c.found["size"] = height_detail(*GROUPS_IN_FEET[size])
+    return c.found
+
+
 def film_and_send(phone, **answers):
     """A customer's whole way without the live call. Returns the job number."""
     job = storage.request_by_code(log_in(phone))
     assert phone.post("/send").status_code == 409  # nothing filmed yet
-    c = Checklist()
-    for item, answer in answers.items():
-        c.save(item, answer, True, "seen", None, 3)
-    storage.update_request(job["id"], found=c.found, answers=c.answers(), score=80)
+    found = filmed(**answers)
+    storage.update_request(job["id"], found=found, answers=answers_of(found), score=80)
     assert phone.put("/video", content=b"film", headers={"content-type": "video/mp4"}).status_code == 200
     assert phone.post("/send").status_code == 200
     return job["id"]
@@ -160,49 +308,45 @@ def film_and_send(phone, **answers):
 
 def test_only_answers_from_the_table_count():
     c = Checklist()
-    assert not c.save("size", "Very tall", True, "") and c.save("size", "30 to 60 ft", True, "")
+    assert not c.save("access", "By air", True, "") and c.save("access", "People only", True, "")
+    assert not c.save("size", "30 to 60 ft", True, "")  # the AI never says the height
     assert c.save("trunk", "Rot, hollow or dead", False, "maybe a hole") and c.answers()["trunk"] == "Not sure"
 
 
 def range_of(**answers):
-    c = Checklist()
-    for item, answer in answers.items():
-        c.save(item, answer, item != "size", "")
-    return price_range(c.found)
+    return price_range(filmed(**answers), DAVE["rates"])
 
 
 def test_the_range_covers_every_open_question():
     clear = OAK | {"wires": "Near or touching"}  # 18 hours; a crane saves 2 and costs $1,500
-    assert range_of(**clear) == {"low": 4700, "high": 5800, "size": "60 to 80 ft", "wires": True}
+    assert range_of(**clear) == {"low": 4700, "high": 5800, "feet": [62, 78], "wires": True}
     unclear = range_of(**{item: answer for item, answer in clear.items() if item not in ("wires", "trunk", "drag")})
     assert unclear["low"] < 4700 and unclear["high"] == 5800 and not unclear["wires"]
 
 
-@pytest.mark.parametrize("size", FACTORS["size"]["answers"][:4])
+@pytest.mark.parametrize("size", [None, *FACTORS["size"]["answers"]])
 @pytest.mark.parametrize("more", [{}, {"access": "People only", "drag": "Long and sloped"}, {"under": "Nothing", "wires": "Near or touching"}])
 def test_the_owners_first_price_is_inside_the_range(size, more):
-    c = Checklist()
-    for item, answer in ({"job": "Removal", "size": size, "stump": "Yes", "haul": "Yes"} | more).items():
-        c.save(item, answer, item != "size", "")
-    shown = price_range(c.found)
+    found = filmed(**{"job": "Removal", "size": size, "stump": "Yes", "haul": "Yes"} | more)
+    shown = price_range(found, DAVE["rates"])
     if shown:
-        assert all(shown["low"] <= option["price"] <= shown["high"] for option in price_options(c.answers(), BUSINESS["rates"]))
+        assert all(shown["low"] <= option["price"] <= shown["high"] for option in price_options(answers_of(found), DAVE["rates"]))
 
 
 @pytest.mark.parametrize("language", ["en", "he"])
 def test_each_language_has_its_own_instructions(language):
-    assert bool(re.search("[א-ת]", talk(language))) == (language == "he")
+    assert bool(re.search("[א-ת]", talk(language, "Dave"))) == (language == "he")
 
 
 def test_no_range_when_we_know_too_little():
-    assert range_of(job="Removal") is None and range_of(size="60 to 80 ft") is None
+    assert range_of(job="Removal") is None and range_of(size="60 to 80 ft") is None  # 2 to 22 hours, and an unknown job
     assert range_of(job="Removal", size="Up to 30 ft") is None  # 2 to 12 hours
 
 
 def test_the_email_has_the_private_link(phone):
     code = log_in(phone)
     with storage.database() as db:
-        assert f"https://testserver/#{code}" in db.execute("SELECT body FROM emails").fetchone()["body"]
+        assert f"https://testserver/film.html#{code}" in db.execute("SELECT body FROM emails").fetchone()["body"]
 
 
 def test_the_whole_flow_runs_without_a_key(phone, monkeypatch):
@@ -218,10 +362,10 @@ def test_the_whole_flow_runs_without_a_key(phone, monkeypatch):
     assert phone.post("/send").status_code == 200
 
     log_in_as_owner(phone)
-    job = phone.get("/jobs").json()[0]
+    job = phone.get("/jobs").json()["jobs"][0]
     answers = {name: OAK[name] for name in job["open"] if name != "wires"} | {"crane": "No"}
     job = phone.post(f"/jobs/{job['id']}", json={"answers": answers, "utility_called": True}).json()
-    assert job["open"] == [] and job["range"]["wires"]
+    assert job["open"] == []
     price = job["options"][0]["price"]
     assert phone.post(f"/jobs/{job['id']}/approve", json={"price": price, "with_crane": False}).json()["price"] == price
     assert phone.get(f"/jobs/{job['id']}/quote.pdf").content.startswith(b"%PDF")
@@ -244,7 +388,7 @@ def test_wires_that_were_seen_stay_even_when_the_model_is_unsure():
 def test_from_the_film_to_the_quote(phone):
     number = film_and_send(phone, **OAK, wires="None")
     log_in_as_owner(phone)
-    job = phone.get("/jobs").json()[0]
+    job = phone.get("/jobs").json()["jobs"][0]
     assert job["open"] == ["wires"] and [o["with_crane"] for o in job["options"]] == [False, True]
     assert phone.get(f"/jobs/{number}/video").content == b"film"
     approval = {"price": 5000, "with_crane": False}
@@ -268,13 +412,13 @@ def test_dave_can_say_he_called_the_utility(phone):
 def test_a_trim_asks_less(phone):
     film_and_send(phone, job="Trim", size="Up to 30 ft", haul="No")
     log_in_as_owner(phone)
-    assert phone.get("/jobs").json()[0]["open"] == ["wires"]
+    assert phone.get("/jobs").json()["jobs"][0]["open"] == ["wires"]
 
 
 def test_an_unsent_film_is_not_shown(phone):
     log_in(phone)
     log_in_as_owner(phone)
-    assert phone.get("/jobs").json() == []
+    assert phone.get("/jobs").json()["jobs"] == []
 
 
 def test_old_videos_are_deleted():
@@ -293,7 +437,7 @@ def test_the_call_ends_when_its_time_is_over(monkeypatch):
     async def phone(_):
         pass
 
-    asyncio.run(asyncio.wait_for(call.Call("en", phone).run("offer"), 5))
+    asyncio.run(asyncio.wait_for(call.Call("en", phone, DAVE).run("offer"), 5))
     assert model.sent[-1]["type"] == "session.close"
 
 
@@ -305,7 +449,7 @@ def test_the_call_moves_on_from_an_item_that_does_not_work(monkeypatch):
     async def phone(message):
         shown.append(message.get("next"))
 
-    talk = call.Call("en", phone)
+    talk = call.Call("en", phone, DAVE)
 
     async def film():
         running = asyncio.create_task(talk.run("offer"))
@@ -314,7 +458,7 @@ def test_the_call_moves_on_from_an_item_that_does_not_work(monkeypatch):
         await running
 
     asyncio.run(film())
-    assert [item for item in shown if item][:3] == ["job", "size", "wires"]
+    assert [item for item in shown if item][:3] == ["job", "wires", "under"]
 
 
 def test_the_two_moments_from_the_calls(phone):
@@ -322,8 +466,9 @@ def test_the_two_moments_from_the_calls(phone):
     add_sample_jobs()
     add_sample_jobs()  # a second start doesn't add them again
     log_in_as_owner(phone)
-    line, oak = phone.get("/jobs").json()
-    assert oak["open"] == ["wires", "size", "trunk"] and oak["range"]["low"] < 4500 < oak["range"]["high"]
+    line, oak = phone.get("/jobs").json()["jobs"]
+    prices = price_range(oak["found"], DAVE["rates"])
+    assert oak["open"] == ["wires", "trunk"] and prices["low"] < 4500 < prices["high"]
     assert "wires" in line["open"] and "call the utility" in line["warnings"]["wires"]
     assert phone.post(f"/jobs/{line['id']}/approve", json={"price": 2800, "with_crane": False}).status_code == 409
 
@@ -336,7 +481,7 @@ def test_a_film_alone_can_be_sent(phone):
 
 def test_a_broken_answer_from_the_ai_changes_nothing():
     async def broken():
-        live = Call("en", to_phone)
+        live = Call("en", to_phone, DAVE)
         live.model = FakeModel()
         for arguments in ("not json", '{"items": [{"item": "size"}]}'):
             await live.handle_saving(

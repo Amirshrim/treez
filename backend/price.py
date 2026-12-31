@@ -1,14 +1,11 @@
 """Calculates the hours, the price and what to bring. Plain arithmetic, no AI."""
 
-import json
 from itertools import product
 from math import ceil, floor
-from pathlib import Path
 from typing import Any
 
 from questions import CHECKS, FACTORS, TABLE
 
-BUSINESS = json.loads(Path(__file__).with_name("business.json").read_text())  # the company's details and rates
 HOURS_PER_DAY = 8  # assumption
 WIDEST_RANGE = 3  # a range whose high end is more than 3 times the low end says nothing, so we don't show it
 
@@ -86,23 +83,20 @@ def questions_for(answers: dict[str, str]) -> list[str]:
 
 
 # Gives the customer's first estimate: every open question once in its cheapest and once in its most expensive way.
-# An unsure height counts as the AI's guess and as "Not sure", so the owner's first price is always inside. None when we know too little.
-def price_range(found: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+# A height that wasn't measured can be any height, so the owner's first price is always inside. None when we know too little.
+def price_range(found: dict[str, dict[str, Any]], rates: dict[str, int]) -> dict[str, Any] | None:
     answers = {name: item["answer"] for name, item in found.items()}
-    size = found.get("size", {}).get("seen", "Not sure")
-    if "job" not in answers or size == "Not sure":
+    if "job" not in answers:
         return None
-    possible = {"size": [size, answers["size"]]}
+    possible = {}
     for name in questions_for(answers):
-        if name not in ("size", "crane"):  # price_options already gives both prices of a crane
+        if name != "crane":  # price_options already gives both prices of a crane
             known = answers.get(name, "Not sure")
             possible[name] = [answer for answer in FACTORS[name]["answers"] if answer != "Not sure"] if known == "Not sure" else [known]
-    prices = [
-        option["price"]
-        for choice in product(*possible.values())
-        for option in price_options(dict(zip(possible, choice, strict=True)), BUSINESS["rates"])
-    ]
+    if answers.get("size") == "Not sure":  # measured, but between two groups. The owner's page starts with "Not sure"
+        possible["size"] = [*found["size"]["groups"], "Not sure"]
+    prices = [option["price"] for choice in product(*possible.values()) for option in price_options(dict(zip(possible, choice, strict=True)), rates)]
     low, high = floor(min(prices) / 100) * 100, ceil(max(prices) / 100) * 100
     if high > WIDEST_RANGE * low:
         return None
-    return {"low": low, "high": high, "size": size, "wires": answers.get("wires") == "Near or touching"}
+    return {"low": low, "high": high, "feet": found.get("size", {}).get("feet"), "wires": answers.get("wires") == "Near or touching"}

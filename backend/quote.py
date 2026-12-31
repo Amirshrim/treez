@@ -73,3 +73,18 @@ def write_message(answers: dict[str, str], price: int, with_crane: bool, busines
         lines.append(wood_note(answers))
     lines.append(f"{business['name']}, {business['phone']}")
     return "\n".join(lines)
+
+
+# Writes the email the owner gets when a customer finishes. "job" is what their page shows, see view() in owner.py.
+def write_owner_message(job: dict[str, Any], owner: str, link: str) -> str:
+    prices = " or ".join(f"${option['price']:,}{' with a crane' if option['with_crane'] else ''}" for option in job["options"])
+    lines = [f"Hi {owner}! {job['name']} finished filming. The suggested price is {prices}, based on:", ""]
+    lines += [f"- {job['labels'][name]}: {job['answers'].get(name, 'Not answered')}" for name in job["labels"] if name != "crane"]
+    if job["open"]:
+        lines += ["", "Decide before you approve: " + ", ".join(job["labels"][name].lower() for name in job["open"]) + "."]
+    if "wires" in job["warnings"]:
+        lines.append(job["warnings"]["wires"])
+    lines += ["", f"Watch the film, then approve, edit or call: {link}"]
+    if job["phone"]:
+        lines.append(f"{job['name']}: {job['phone']}")
+    return "\n".join(lines)

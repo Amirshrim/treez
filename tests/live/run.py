@@ -1,6 +1,7 @@
 """The whole flow against the real model, with a video as the camera and a recorded answer as the customer.
 
-Start the backend first, then: uv run --group live tests/live/run.py <Dave's code> <folder for the results>
+Start the backend first and keep what it prints in a file: uv run --env-file .env backend/server.py > server.log
+Then: uv run --group live tests/live/run.py server.log <folder for the results>
 Uses Google Chrome. Saves pictures, everything the page showed, and the guide's voice (voice.webm).
 """
 
@@ -13,7 +14,7 @@ import time
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).parent
-owner_code, results = sys.argv[1], pathlib.Path(sys.argv[2])
+server_log, results = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 browser_name = sys.argv[3] if len(sys.argv) > 3 else "chrome"
 results.mkdir(parents=True, exist_ok=True)
 flags = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-video-capture={HERE / 'tree.mjpeg'}",
@@ -32,11 +33,15 @@ with sync_playwright() as p:
     page.on("pageerror", lambda error: print("Page error:", error))
     page.goto("http://localhost:8100/")
     page.screenshot(path=results / "landing.png")
-    page.click("#start")
+    page.fill("[name=email]", f"karen{time.time():.0f}@example.com")
+    page.click("#start .go")
     page.fill("[name=name]", "Karen Hill")
-    page.fill("[name=email]", "karen@example.com")
+    page.fill("[name=phone]", "555 010 0190")
     page.fill("[name=address]", "1 Oak Street")
-    page.click("#request")
+    page.click("#details .go")
+    page.click("#film")
+    page.fill("#invite", page.text_content("#mailcode"))
+    page.click("#open")
     page.wait_for_selector("#home.on")
     page.wait_for_timeout(1500)
     page.screenshot(path=results / "home.png")
@@ -64,6 +69,8 @@ with sync_playwright() as p:
     if page.evaluate("document.getElementById('cam').classList.contains('on')"):
         page.click("#finish")
         page.wait_for_timeout(2500)
+    if page.query_selector(".overlay"):  # the height needs a phone
+        page.click(".overlay .plain")
     page.screenshot(path=results / "result.png")
     page.click("#send")
     page.wait_for_function("document.getElementById('send').textContent.startsWith('Sent.')", timeout=60_000)
@@ -76,14 +83,17 @@ with sync_playwright() as p:
     )
     owner = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2).new_page()
     owner.on("pageerror", lambda error: print("Page error:", error))
-    owner.goto("http://localhost:8100/")
-    owner.click("#havecode")
-    owner.fill("#invite", owner_code)
-    owner.click("#open")
+    owner.goto("http://localhost:8100/owner.html")
+    owner.fill("input", "dave@example.com")
+    owner.click(".go")
+    owner.wait_for_selector("input[type=text]")
+    owner.fill("input", server_log.read_text().rsplit("Code for dave@example.com: ", 1)[1][:6])
+    owner.click(".go")
     owner.wait_for_selector(".job")
     owner.screenshot(path=results / "list.png", full_page=True)
     owner.click(".job")
-    owner.wait_for_selector(".row")
+    owner.wait_for_selector(".acts")
+    owner.click(".acts .go")
     if owner.query_selector(".at"):
         owner.click(".at >> nth=-1")
         owner.wait_for_timeout(2500)
