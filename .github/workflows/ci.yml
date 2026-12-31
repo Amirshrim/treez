@@ -1,0 +1,60 @@
+# Runs on GitHub for every pull request into main, and again after every change on main.
+# A pull request is only tested. A change on main that passes also becomes a new version, such as v7.
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+env:
+  IMAGE: ghcr.io/amirshrim/treez
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # This job may read the code and use the registry, nothing else.
+    permissions:
+      contents: read
+      packages: write
+    # The steps run in order, and the first one that fails stops the rest.
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: 0.14.x  # the same as in the Dockerfile
+          enable-cache: true  # CACHE 1: keeps the downloaded packages until uv.lock changes
+          cache-dependency-glob: uv.lock
+      - name: Install packages
+        run: uv sync --locked
+      # CACHE 2: keeps what the type check learned about the packages, until uv.lock changes. Our code is checked again.
+      - name: Load the type check's memory
+        uses: actions/cache@v6
+        with:
+          path: .mypy_cache
+          key: mypy-${{ hashFiles('uv.lock') }}
+      - name: Lint
+        run: uv run ruff check
+      - name: Format
+        run: uv run ruff format --check
+      - name: Types
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest
+
+      - name: Log in to the image registry
+        run: echo "${{ github.token }}" | docker login ghcr.io --username ${{ github.actor }} --password-stdin
+      # CACHE 3: reuses the layers of the newest version that didn't change.
+      - name: Build image
+        run: >
+          docker build --file deploy/Dockerfile --tag $IMAGE:newest
+          --cache-from $IMAGE:newest --build-arg BUILDKIT_INLINE_CACHE=1 .
+      # The version is this run's number, so every version is higher than the one before it.
+      - name: Save the new version
+        if: github.ref_name == 'main'
+        run: |
+          docker tag $IMAGE:newest $IMAGE:v${{ github.run_number }}
+          docker push --all-tags $IMAGE
+          echo "New version: v${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY

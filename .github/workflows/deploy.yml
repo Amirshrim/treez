@@ -1,0 +1,44 @@
+# Started by hand: on GitHub, open Actions > Deploy > Run workflow and type a version, such as v7.
+# It starts the image that CI already built. To go back, run it again with an older version.
+# For now the server is a mock: a temporary machine of GitHub's that is deleted at the end. Nothing goes live.
+name: Deploy
+run-name: Deploy ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to deploy, such as v7
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # This job may read the code and download images, nothing else.
+    permissions:
+      contents: read
+      packages: read
+    # What compose.yaml needs to know.
+    env:
+      VERSION: ${{ inputs.version }}
+      DOMAIN: localhost
+      HTTPS_PORT: 8443  # on some of GitHub's machines the usual port, 443, is already taken
+    # The commands below run in the folder of compose.yaml.
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the version
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io --username ${{ github.actor }} --password-stdin
+          docker compose pull --quiet
+      # The app creates any missing database tables when it starts. There are no other migrations yet.
+      - name: Start the version
+        run: docker compose up --detach --wait
+      # Opens the page over https, as a phone does. --insecure: localhost has no public certificate.
+      - name: Health check
+        run: curl --fail --insecure --retry 5 --retry-all-errors --output /dev/null https://$DOMAIN:$HTTPS_PORT/
+      - name: Show the server logs if something failed
+        if: failure()
+        run: docker compose logs
