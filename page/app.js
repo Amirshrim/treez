@@ -1,4 +1,4 @@
-// The customer's screens: landing page, details, code, lobby, guide, camera and result.
+// The customer's film: code, lobby, guide, camera and result. The landing page comes before it.
 {
 const $ = (id) => document.getElementById(id);
 const icon = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -6,16 +6,16 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Where the camera of the drawn yard stands behind each screen
 const VIEWS = {
-  welcome: { p: [10, 4.2, 33], t: [-0.8, 6.4, 0], fov: 52, lift: 0.2 },
+  code: { p: [10, 4.2, 33], t: [-0.8, 6.4, 0], fov: 52, lift: 0.2 },
   tree: { p: [-4, 3.2, 33], t: [-1.2, 5.6, 0], fov: 54, lift: 0.23 },
   treeSide: { p: [14, 6, 21], t: [2.5, 5, 0], fov: 52, lift: 0.17 },
 };
-let items = [], example = false, found = {}, score = 0, range = null, view = 'welcome', call = null;
+let items = [], example = false, found = {}, score = 0, range = null, view = 'code', call = null, owner = '', mayMeasure = false;
 
 function show(name) {
-  for (const s of ['welcome', 'details', 'code', 'home', 'guide', 'cam', 'result']) { $(s).classList.toggle('on', s === name); $(s).inert = s !== name; }
+  for (const s of ['code', 'home', 'guide', 'cam', 'result']) { $(s).classList.toggle('on', s === name); $(s).inert = s !== name; }
   $('hometop').classList.toggle('on', name === 'home');
-  view = ['welcome', 'details', 'code'].includes(name) ? 'welcome' : name === 'guide' ? 'treeSide' : 'tree';
+  view = name === 'code' ? 'code' : name === 'guide' ? 'treeSide' : 'tree';
 }
 
 // Sends something to the backend. Returns [worked, answer]
@@ -26,32 +26,15 @@ async function send(method, path, body, type = 'application/json') {
   return [reply.ok, reply.ok ? answer : typeof answer?.detail === 'string' ? answer.detail : 'Please check what you typed.'];
 }
 
-// ---------- Landing page and details ----------
-$('start').onclick = () => show('details');
-$('havecode').onclick = () => show('code');
-$('backtostart').onclick = $('backtoform').onclick = () => show('welcome');
-$('quoteform').onsubmit = async (e) => {
-  e.preventDefault();
-  $('request').disabled = true;
-  const [ok, answer] = await send('POST', 'requests', Object.fromEntries(new FormData($('quoteform'))));
-  $('request').disabled = false;
-  $('requestmsg').textContent = ok ? '' : answer;
-  if (!ok) return;
-  if (!answer.emailed) {
-    $('mailtext').textContent = `Your private link, and the code ${answer.code} for another device`; $('mail').hidden = false;
-    setTimeout(() => ($('mail').hidden = true), 10000);
-  }
-  location.hash = answer.code; // the private link: opening it leads to the lobby
-};
+// ---------- The code ----------
 async function openPrivateLink() {
   const code = location.hash.slice(1);
   if (!code) return;
   const [ok, answer] = await send('POST', 'login', { code });
-  if (ok) openLobby(answer); else { show('code'); $('codemsg').textContent = `This link doesn't work. ${answer}`; }
+  if (ok) openLobby(answer); else { $('codemsg').textContent = `This link doesn't work. ${answer}`; }
 }
 window.onhashchange = openPrivateLink;
 
-// ---------- Login with the code ----------
 function drawCode() {
   const v = $('invite').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   $('invite').value = v;
@@ -69,10 +52,15 @@ $('codeform').onsubmit = async (e) => {
   $('codebox').classList.remove('bad'); void $('codebox').offsetWidth; $('codebox').classList.add('bad');
 };
 function openLobby(mine) {
-  if (mine.owner) { location.href = 'owner.html'; return; }
   ({ items, example } = mine);
+  owner = mine.company.owner;
+  document.querySelectorAll('[data-owner]').forEach((el) => (el.textContent = owner));
+  document.querySelectorAll('[data-company]').forEach((el) => (el.textContent = mine.company.name));
+  $('mail').hidden = true;
+  $('lastthing').textContent = `${owner} gets your film`;
+  $('lasttext').textContent = 'You get the price by email';
   $('hello').textContent = `Hi ${mine.name.split(' ')[0]}`;
-  $('toguide').disabled = mine.sent; $('toguide').textContent = mine.sent ? 'Sent. Dave will email your quote' : "Let's go";
+  $('toguide').disabled = mine.sent; $('toguide').textContent = mine.sent ? `Sent. ${owner} will email your quote` : "Let's go";
   show('home');
 }
 
@@ -100,7 +88,7 @@ async function startFilming() {
   try { await call.start(language, $('video'), $('voice'), example); }
   catch (e) { call.stop(e.name === 'NotAllowedError' ? 'Allow the camera and the microphone, then tap again' : e.name === 'NotFoundError' ? 'No camera was found' : 'The camera did not open. Tap to try again'); return; }
   if (call.over) return;
-  found = {}; score = 0; range = null; seen = {}; clockStart = performance.now();
+  found = {}; score = 0; range = null; seen = {}; mayMeasure = false; clockStart = performance.now();
   $('line').textContent = language === 'he' ? 'מתחברים…' : 'Connecting…'; $('mute').textContent = 'Mute me'; $('mute').setAttribute('aria-pressed', false);
   $('say').dir = language === 'he' ? 'rtl' : 'ltr';
   $('video').hidden = false; $('yard').hidden = true;
@@ -116,7 +104,7 @@ function onMessage(message) {
   if (message.picture) { seen[message.picture] = takePicture(); call.sendPicture(message.picture, seen[message.picture]); }
   if (message.found) {
     found[message.found.id] = { ...message.found, picture: seen[message.found.moment] };
-    score = message.score; range = message.range; drawScore(); navigator.vibrate?.(30);
+    score = message.score; range = message.range; mayMeasure = message.measure; drawScore(); navigator.vibrate?.(30);
   }
   if (message.found || message.next) drawChips(message.next);
 }
@@ -124,7 +112,8 @@ function onEnd(problem) {
   film = call.video; call = null; wakeLock?.release();
   $('video').srcObject = null; $('video').removeAttribute('src'); $('voice').srcObject = null; $('video').hidden = true; $('yard').hidden = false;
   const filmed = clockStart && performance.now() - clockStart > 5000;
-  if (Object.keys(found).length || filmed) showResult(problem); // Dave can use the film even when the AI failed
+  if (mayMeasure) measureHeight(problem);
+  else if (Object.keys(found).length || filmed) showResult(problem); // the owner can use the film even when the AI failed
   else { show('guide'); setCard(card); if (problem) $('next').textContent = problem; }
   clockStart = 0;
 }
@@ -133,7 +122,7 @@ $('mute').onclick = () => {
   $('mute').setAttribute('aria-pressed', on); $('mute').textContent = on ? 'Unmute me' : 'Mute me'; call?.mute(on);
 };
 $('finish').onclick = () => call?.stop();
-$('quit').onclick = () => { found = {}; call?.stop(); show('home'); };
+$('quit').onclick = () => { found = {}; mayMeasure = false; call?.stop(); show('home'); };
 function drawScore() {
   $('arc').style.strokeDashoffset = ARC * (1 - score / 100);
   $('ring').setAttribute('aria-label', `Details score ${score} of 100`);
@@ -141,7 +130,7 @@ function drawScore() {
   $('score').textContent = Math.round(score);
 }
 function drawChips(next) {
-  $('chips').innerHTML = items.map((i) => `<span class="${found[i.id]?.state || (i.id === next ? 'now' : '')}" title="${i.name}">${icon(found[i.id]?.state === 'ok' ? 'tick' : i.icon)}<em>${i.name}</em></span>`).join('');
+  $('chips').innerHTML = items.filter((i) => !i.measured).map((i) => `<span class="${found[i.id]?.state || (i.id === next ? 'now' : '')}" title="${i.name}">${icon(found[i.id]?.state === 'ok' ? 'tick' : i.icon)}<em>${i.name}</em></span>`).join('');
 }
 // A small square picture of what the camera sees right now
 function takePicture() {
@@ -152,20 +141,32 @@ function takePicture() {
   return c.toDataURL('image/jpeg', 0.8);
 }
 
+// ---------- The height, after the film ----------
+function measureHeight(problem) {
+  new Measure($('phone'), `Skip, ${owner} will check`, async (readings, picture) => {
+    const [ok, answer] = await send('POST', 'height', { readings, picture });
+    if (!ok) return null;
+    if (answer.again) return answer;
+    found.size = answer.found; ({ score, range } = answer);
+    return { text: `About ${answer.found.feet[0]} to ${answer.found.feet[1]} ft` };
+  }, () => showResult(problem)).start();
+}
+
 // ---------- Result ----------
 function drawEstimate() {
   const dollars = (n) => '$' + n.toLocaleString('en-US');
   $('estimate-top').textContent = range ? 'Probably between' : 'No price range yet';
   $('estimate-price').textContent = range ? `${dollars(range.low)} and ${dollars(range.high)}` : '';
-  const missing = items.filter((i) => !found[i.id]).map((i) => i.name.toLowerCase());
+  const wires = range?.wires ? `We saw wires near it, so ${owner} checks them first.` : `${owner} checks your film and confirms the price.`;
+  const height = range?.feet ? `for a tree of about ${range.feet[0]} to ${range.feet[1]} ft` : 'and the height was not measured, so the range is wide';
   $('estimate-text').textContent = range
-    ? `This is a first estimate for a tree of about ${range.size.replace('Up', 'up').replace('Over', 'over')}, not a quote. ${range.wires ? 'We saw wires near it, so Dave checks them first.' : 'Dave checks your film and confirms the price.'}`
-    : `Film again to get one. Show the whole tree next to a door or a fence${missing.length ? `, and add: ${missing.join(', ')}` : ''}. Or send it now, and Dave will work out the price.`;
+    ? `This is a first estimate, not a quote, ${height}. ${wires}`
+    : `We need a few more details for one. Film again, or send it now and ${owner} will work out the price.`;
 }
 function showResult(problem) {
   show('result'); $('result').scrollTop = 0;
-  $('sub').textContent = problem ? `${problem} Your film is safe, and you can still send it.` : 'Details collected, out of 100. Dave sends the price after he checks it.';
-  $('headline').textContent = score >= 80 ? 'Dave has what he needs' : score >= 50 ? 'A good start' : 'Dave will need more';
+  $('sub').textContent = problem ? `${problem} Your film is safe, and you can still send it.` : `Details collected, out of 100. ${owner} checks it, then sends the price.`;
+  $('headline').textContent = score >= 80 ? `${owner} has everything` : score >= 50 ? 'A good start' : `${owner} will need more`;
   $('score2').textContent = Math.round(score);
   $('arc2').style.strokeDashoffset = ARC;
   requestAnimationFrame(() => requestAnimationFrame(() => ($('arc2').style.strokeDashoffset = ARC * (1 - score / 100))));
@@ -174,19 +175,19 @@ function showResult(problem) {
     const f = found[i.id], row = document.createElement('div');
     row.className = 'row';
     row.innerHTML = `${f?.picture && !i.spoken ? `<img alt="" src="${f.picture}">` : `<span class="ico">${icon(i.icon)}</span>`}<div><b>${i.name}</b><small dir="auto"></small></div><span class="mark ${f?.state || 'miss'}">${icon(f?.state === 'ok' ? 'tick' : 'eye')}</span>`;
-    row.querySelector('small').textContent = f?.note || 'Not collected. Dave will check';
+    row.querySelector('small').textContent = f?.note || `Not collected. ${owner} will check`;
     return row;
   }));
-  $('send').disabled = false; $('send').textContent = 'Send to Dave'; $('again').hidden = false;
+  $('send').disabled = false; $('send').textContent = `Send to ${owner}`; $('again').hidden = false;
 }
 let film = null; // the last call's video
 $('send').onclick = async () => {
   $('send').disabled = true; $('send').textContent = 'Sending your video…';
   const video = await film;
-  if (video?.size) await send('PUT', 'video', video, video.type.split(';')[0]); // without a video Dave still gets the pictures
+  if (video?.size) await send('PUT', 'video', video, video.type.split(';')[0]); // without a video the owner still gets the pictures
   const [ok, answer] = await send('POST', 'send');
   if (!ok) { $('send').disabled = false; $('send').textContent = answer; return; }
-  $('send').innerHTML = icon('tick') + 'Sent. Dave will email your quote'; $('again').hidden = true;
+  $('send').innerHTML = icon('tick') + `Sent. ${owner} will email your quote`; $('again').hidden = true;
   const shades = ['#3f8f3a', '#ff6a2b', '#ffc02e', '#62ad45'];
   for (let i = 0; i < 22; i++) {
     const leaf = document.createElement('i'); leaf.className = 'leaf';
@@ -218,7 +219,9 @@ if (yard) {
 }
 setInterval(() => { const s = Math.floor((performance.now() - clockStart) / 1000); if (call) $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
 
-drawCode(); drawLanguage(); show('welcome');
+drawCode(); drawLanguage(); show('code');
+const demoCode = sessionStorage.getItem('demo-code'); // only without a mail account
 if (location.hash) openPrivateLink();
+else if (demoCode) { sessionStorage.removeItem('demo-code'); $('mailcode').textContent = demoCode; $('mail').hidden = false; }
 else fetch('me').then(async (reply) => { if (reply.ok) openLobby(await reply.json()); }).catch(() => {}); // still logged in after a reload
 }

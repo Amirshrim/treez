@@ -45,17 +45,29 @@ def videos():
     return DATA / "videos"
 
 
-def add_request(name, email, phone, address):
-    """Finds the customer by email or adds them, and opens a request. Returns its invitation code."""
-    code = new_code()
+def find_customer(email):
     with database() as db:
-        customer = db.execute(
-            """INSERT INTO customers (email, name, phone, address) VALUES (?, ?, ?, ?)
-               ON CONFLICT (email) DO UPDATE SET name = excluded.name, phone = excluded.phone, address = excluded.address
-               RETURNING id""",
+        return db.execute("SELECT * FROM customers WHERE email = ?", (email.lower(),)).fetchone()
+
+
+def add_customer(email, name, phone, address):
+    """Adds a new customer. One we already know stays as it is, because this comes before the emailed code."""
+    with database() as db:
+        db.execute(
+            "INSERT INTO customers (email, name, phone, address) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING",
             (email.lower(), name, phone, address),
-        ).fetchone()["id"]
-        db.execute("INSERT INTO requests (customer_id, created_at, code) VALUES (?, ?, ?)", (customer, time.time(), code))
+        )
+
+
+def add_request(email, business, visit=False):
+    """Opens a quote request of a known customer. Returns its code."""
+    code = new_code()
+    customer = find_customer(email)["id"]
+    with database() as db:
+        db.execute(
+            "INSERT INTO requests (customer_id, created_at, business, code, visit) VALUES (?, ?, ?, ?, ?)",
+            (customer, time.time(), business, code, visit),
+        )
     return code
 
 
@@ -76,10 +88,10 @@ def load_request(number):
         return _read(db.execute(f"{WITH_CUSTOMER} WHERE requests.id = ?", (number,)).fetchone())
 
 
-def sent_requests():
-    """What Dave sees, newest first."""
+def sent_requests(business):
+    """What the owner of one company sees, newest first."""
     with database() as db:
-        return [_read(row) for row in db.execute(f"{WITH_CUSTOMER} WHERE sent_at IS NOT NULL ORDER BY sent_at DESC")]
+        return [_read(row) for row in db.execute(f"{WITH_CUSTOMER} WHERE business = ? AND sent_at IS NOT NULL ORDER BY sent_at DESC", (business,))]
 
 
 def update_request(number, **changes):

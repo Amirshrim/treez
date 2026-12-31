@@ -3,9 +3,7 @@
   {"said": "I see overhead wires. Stay well away.", "saved": [
     {"item": "wires", "answer": "Near or touching", "sure": true, "note": "Overhead wires and utility pole visible near trees"}
   ]},
-  {"said": "I see the whole tree and open sky.", "saved": [
-    {"item": "size", "answer": "30 to 60 ft", "sure": false, "note": "Whole tree visible; about 50 feet, no clear scale"}
-  ]},
+  {"said": "I see the whole tree and open sky.", "saved": []},
   {"said": "Turn the phone toward the tree and sky above it.", "saved": [
     {"item": "under", "answer": "House, pool or fence", "sure": true, "note": "Tree canopy above house and fence"}
   ]},

@@ -8,11 +8,18 @@ import json
 import os
 from pathlib import Path
 
+import storage
 from call import Call
 
 STEPS = json.loads(Path(__file__).with_name("saved_call.json").read_text())
 SECONDS = 5  # each step, and each scene of the film
 FILM = Path(__file__).parent.parent / "page" / "example.mp4"
+
+
+def keep_sample_film(number):
+    """The sample film counts as this request's film."""
+    storage.videos().joinpath(f"{number}.mp4").write_bytes(FILM.read_bytes())
+    storage.update_request(number, video=f"{number}.mp4")
 
 
 def no_key():

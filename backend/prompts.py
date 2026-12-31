@@ -2,12 +2,12 @@
 
 import re
 
-from checklist import ITEMS
+from checklist import FILMED
 from questions import FACTORS
 
 LANGUAGES = {
-    "he": "Speak only natural, everyday Israeli Hebrew. Address the customer in the plural (תראו, כוונו). Speak about yourself in the feminine. Say heights in feet (רגל). Never say 'אחורה'.",
-    "en": "Speak only simple, everyday English. Say heights in feet. Never say 'back'.",
+    "he": "Speak only natural, everyday Israeli Hebrew. Address the customer in the plural (תראו, כוונו). Speak about yourself in the feminine. Never say 'אחורה'.",
+    "en": "Speak only simple, everyday English. Never say 'back'.",
 }
 CLOSING = {"he": "זהו, יש לי את כל מה שצריך. תודה! אפשר ללחוץ על סיום.", "en": "That's everything I need. Thank you! You can tap Finish."}
 MOVING_ON = {"he": "לא נורא, ממשיכים.", "en": "No problem, let's move on."}
@@ -22,10 +22,10 @@ UNSAFE = re.compile(
 )
 
 
-def talk(language):
+def talk(language, owner):
     """For the live model, which sees the camera and speaks with the customer."""
     items = "\n".join(
-        f"- {item['id']}: {item['hint']}" + (" (ask, the camera can't show it)" if item.get("spoken") else "") for item in ITEMS.values()
+        f"- {item['id']}: {item['hint']}" + (" (ask, the camera can't show it)" if item.get("spoken") else "") for item in FILMED.values()
     )
     return f"""You are a warm, quick guide on a live video call with a homeowner filming a tree, so a tree company can prepare a quote.
 You see their camera. Guide them until every item below is collected.
@@ -40,7 +40,8 @@ How to talk
 - The backend tells you which item to ask for next. Ask for that one, and don't return to an item it has left.
 - If the picture is dark, blurred or cut off, say how to fix it: turn the phone, zoom, hold still, light.
 - Do not describe anything you can't see. Never say there are no wires: say you don't see any here.
-- If they ask something, answer briefly and go back to filming. You don't give prices: Dave does that.
+- If they ask something, answer briefly and go back to filming. You don't give prices: {owner} does that.
+- Never say how tall the tree is. The customer measures it after the call.
 
 Safety
 - Never send them near wires, the space under loose branches, ladders, roofs and roads. Never ask them to touch anything, or to walk or step back while filming. Offer zoom instead.
@@ -75,7 +76,7 @@ def save_tool():
             "required": ["item", "answer", "sure", "note"],
             "additionalProperties": False,
         }
-        for item in ITEMS
+        for item in FILMED
     ]
     return {
         "type": "function",
@@ -93,4 +94,4 @@ def save_tool():
 
 def meanings():
     """What an answer needs before it counts, from the decision table."""
-    return "\n".join(f"{item}: {FACTORS[item]['question']} {FACTORS[item].get('heard_if', '')}" for item in ITEMS)
+    return "\n".join(f"{item}: {FACTORS[item]['question']} {FACTORS[item].get('heard_if', '')}" for item in FILMED)

@@ -1,44 +1,48 @@
 # treez
 
-A tree company's customer films the tree with a live AI guide, code prices it from the film, and the owner, Dave, approves it from the video. What and why: [docs/PRD.md](docs/PRD.md).
+Two sides. A tree company's **customer** films the tree with a live AI guide and sees a price range. The **owner**, Dave, gets the film with a suggested price, and approves, edits or calls. He or his salesperson can also film at the customer's house. What and why: [docs/PRD.md](docs/PRD.md).
 
-**Start it:** install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `uv run backend/server.py` and open http://localhost:8100. Without a key, the call plays a saved one, without sound: the AI's words and answers from two real calls, over a sample film made of photos. Dave's code is printed at the start: tap **I already have a code** to see his list, with two sample jobs written from the owners' calls (T1 02:56, T1 08:49).
+**Start it:** install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `uv run backend/server.py` and open http://localhost:8100. Without a key, the call plays a saved one, without sound: the AI's words and answers from two real calls, over a sample film made of photos. For Dave's side, tap **Business sign in** and type `dave@example.com`; his code is printed in the terminal. He starts with two sample jobs written from the owners' calls (T1 02:56, T1 08:49).
 
 **With the real AI:** copy `.env.example` to `.env`, add an OpenAI key, and run `uv run --env-file .env backend/server.py`. A phone needs https: `cloudflared tunnel --url http://127.0.0.1:8100` gives a temporary address.
 
 ## How it works
 
 ```
-landing page ─> private link ─> film with the live guide ─> price range ─> Dave's list ─> quote by email
-                                        │
-phone ── picture and sound (WebRTC) ── gpt-live-1.2 ── gpt-6-luna picks answers from the table
-  └── captions, video ── backend ── call.py ─> checklist.py ─> price.py ─> owner.py ─> quote.py, pdf.py
+customer: landing page ─> code by email ─> film with the live guide ─> height ─> price range ─┐
+owner:    a plain film at the house ─> the agent fills the table, or a voice recording ───────┴─> owner's page ─> quote by email
 
-customers (email is unique) ──< requests (code, film, the AI's answers, Dave's answers, price, PDF)      emails (what we sent)
+phone ── picture and sound (WebRTC) ── gpt-live-1.2 ── gpt-6-luna picks answers from the table
+  └── captions, video ── backend ── call.py or film_check.py ─> checklist.py ─> price.py ─> owner.py ─> quote.py, pdf.py
+
+customers (email is unique) ──< requests (company, code, film, the AI's answers, the owner's answers, price, PDF)      emails
 ```
 
 | File | What it does |
 |---|---|
-| `backend/server.py`, `owner.py`, `login.py` | The customer's side; Dave's side; who is logged in |
-| `backend/call.py`, `prompts.py`, `saved_call.py`, `saved_call.json` | One live call and what we tell the AI; a call without a key |
-| `backend/checklist.py`, `checklist.json` | What to collect, and the score |
+| `backend/server.py`, `customers.py` | The customer's side: sign in, film, height, send |
+| `backend/owner.py`, `visit.py`, `login.py` | The owner's side; filming at the customer's house; codes and logins |
+| `backend/call.py`, `prompts.py`, `saved_call.py` | One live call and what we tell the AI; a call without a key |
+| `backend/film_check.py` | The agent that fills the table from a plain film or a voice recording |
+| `backend/checklist.py`, `height.py` | What to collect, and the score; the height from steps and angles |
 | `backend/decision_table.json`, `questions.py`, `price.py` | The pricing table, its warnings, the price and the range |
-| `backend/quote.py`, `pdf.py`, `mail.py`, `business.json` | The quote, its email, and the company's details and rates |
-| `backend/storage.py`, `schema.sql`, `sample_jobs.py`, `sample_jobs.json` | Saves and loads in SQLite; the sample jobs |
-| `page/` | The customer's screens (`index.html`, `app.js`, `call.js`; `yard.js` draws the tree with [three.js](https://threejs.org)) and Dave's (`owner.html`, `owner.js`) |
+| `backend/quote.py`, `pdf.py`, `mail.py`, `businesses.json` | The quote, the emails, and each company's details and rates |
+| `backend/storage.py`, `schema.sql`, `uploads.py`, `sample_jobs.py` | Saves and loads in SQLite; films from the phone; the sample jobs |
+| `page/` | `index.html` landing page, `film.html` the customer's film, `owner.html` the owner; `yard.js` draws the tree with [three.js](https://threejs.org); photos: `photos/CREDITS.md` |
 | `tests/` | The rules and the whole flow with a pretend AI; `tests/live/` runs the real one |
 | `.github/workflows/`, `deploy/` | Checks, versions and deployment |
 
 ## How the AI is kept in check
 
-- **Listed answers only.** The saving model fills a strict form, and `checklist.py` refuses an answer that isn't in the table. The AI never sees or sets a price.
-- **Unsure stays open.** An unsure answer becomes "Not sure", and Dave must answer it before he can approve. The height is a guess, so the customer sees which height the range counted.
+- **Listed answers only.** The model fills a strict form, and code refuses an answer that isn't in the table. On a visit, a spoken answer counts only if its words are in the transcript. The AI never sets a price.
+- **Unsure stays open.** An unsure answer becomes "Not sure", and Dave must answer it before he can approve. Without a measured height, the range covers every height.
 - **Wires.** A film never proves that there are none. Dave clears them, or calls the utility.
+- **Height.** Never from the AI. The customer counts steps from the trunk and aims the phone at the base and the top, twice; `height.py` calculates a range (assumed step 2.5 ft, error 15%). Offered only when the film shows no wires and a sound trunk.
 - **Voice.** If the guide says "step back" or "climb", the backend corrects it aloud. This is a word check, so it can miss a sentence.
-- **Failures.** Starting a call is tried twice more. If the call breaks, the film and the answers so far are kept and can still be sent.
+- **Failures.** Starting a call is tried twice more. If a call breaks, the film and the answers so far are kept and can still be sent. If the agent can't check a visit's film, the salesperson records by voice, or answers on the page. A visit shows no price until every question is answered.
 - **Getting worse.** We keep the AI's answer next to Dave's, so the share he corrects would show it. Nothing counts that yet.
 
-**Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. That needs a login per company, more than one call at a time, Postgres, and a store for films. Now one run allows 6 calls of 3 minutes. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
+**Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. That needs more than one call at a time, Postgres, and a store for films. Now one run allows 6 calls of 3 minutes. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
 
 ## From merge to live
 
@@ -48,7 +52,7 @@ Every pull request to main is checked, and the tests run the whole flow without 
 |---|---|---|
 | CI on the merge: lint, format, types, tests, image, save the version | [55 cold](https://github.com/Amirshrim/treez/actions/runs/52997431664), [47 warm](https://github.com/Amirshrim/treez/actions/runs/52997750327) | same |
 | Of these: types; tests; build the image; save it | 6; 4; 16; 13 cold, 1; 4; 12; 6 warm | same |
-| [Deploy](https://github.com/Amirshrim/treez/actions/runs/52997873314): download and start. New tables are created, no other migrations | 15 | 10, estimated |
+| [Deploy](https://github.com/Amirshrim/treez/actions/runs/52997873314): download and start. A changed table needs an empty disk: there are no migrations yet | 15 | 10, estimated |
 | Health check over https | under 1 | 5, estimated |
 | [Rollback](https://github.com/Amirshrim/treez/actions/runs/52997956606): deploy the older version | 16 | 10, estimated |
 
@@ -58,7 +62,7 @@ Caches keep the packages, the type check and the image layers; the last two save
 
 - The customer's film replaces the owner's voice recording. The first product, Second Look, had the owner describe the tree; its pricing table and code are reused here.
 - A live model that sees and speaks, on OpenAI. The AI tool suggested Gemini, and later recorded sentences.
-- The customer sees a price range before Dave does. The AI tool had left it out.
+- The customer sees a price range right after filming. The AI tool had left it out.
 - Dave approves from the video with the AI's notes on it, also for a removal.
 
 ## Tools and review log
@@ -78,4 +82,4 @@ The first three were in prototypes, before this repository's first commit.
 
 ## Time and what's next
 
-Started 11:26 on 2026-12-31 (Israel time), about 7 hours so far: 5 on Second Look, 2 on treez. **Cut:** a native iPhone app, booking, payments. **Breaks first:** the height, because the same film gave two different ones. **Next week:** film real trees with both owners and compare with what they find on site.
+Started 11:26 on 2026-12-31 (Israel time), about 9 hours so far: 5 on Second Look, 4 on treez. **Cut:** a native iPhone app, booking, payments. **Breaks first:** the height on real yards, because steps and slopes vary. It hasn't been compared with a known height yet. **Next week:** film real trees with both owners and compare with what they find on site.

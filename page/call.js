@@ -1,4 +1,4 @@
-// The live call. It also keeps the video for Dave. Camera and sound go straight to OpenAI's live model over WebRTC.
+// The live call. It also keeps the video for the owner. Camera and sound go straight to OpenAI's live model over WebRTC.
 // The backend sets it up and sends us what to show: captions, details that were found, and the next item.
 class LiveCall {
   // onMessage gets the backend's messages, onEnd is called once when the call is over

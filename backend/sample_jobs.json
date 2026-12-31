@@ -1,10 +1,10 @@
 [
   {
     "about": "T1 02:56: a red oak he priced at $2,800, and it was a $4,500 job. The cavity was 30 feet up, so the film can't show it.",
-    "customer": {"name": "Red oak (example)", "email": "oak@example.com", "phone": "", "address": "Back yard, 42 inch gate"},
+    "customer": {"name": "Red oak (example)", "email": "oak@example.com", "phone": "(555) 010-0161", "address": "Back yard, 42 inch gate"},
+    "feet": [62, 79],
     "filmed": [
       {"item": "job", "answer": "Removal", "sure": true, "note": "Wants the whole tree removed"},
-      {"item": "size", "answer": "60 to 80 ft", "sure": false, "note": "Taller than the house, about 70 feet"},
       {"item": "under", "answer": "House, pool or fence", "sure": true, "note": "Leans a little toward the house"},
       {"item": "access", "answer": "People only", "sure": true, "note": "The gate is about 42 inches wide"},
       {"item": "drag", "answer": "Long and sloped", "sure": true, "note": "About 150 feet to the street, with a slope"},
@@ -16,10 +16,9 @@
   },
   {
     "about": "T1 08:49: he priced a removal from a kitchen-window picture, and a power line ran through the tree.",
-    "customer": {"name": "Power line (example)", "email": "line@example.com", "phone": "", "address": "Behind the kitchen window"},
+    "customer": {"name": "Power line (example)", "email": "line@example.com", "phone": "(555) 010-0162", "address": "Behind the kitchen window"},
     "filmed": [
       {"item": "job", "answer": "Removal", "sure": true, "note": "Wants the whole tree removed"},
-      {"item": "size", "answer": "30 to 60 ft", "sure": false, "note": "About as tall as the pole"},
       {"item": "wires", "answer": "Near or touching", "sure": true, "note": "A power line runs through the branches"},
       {"item": "under", "answer": "Nothing", "sure": true, "note": "Open lawn under the tree"},
       {"item": "stump", "answer": "No", "sure": true, "note": "The stump can stay"},
