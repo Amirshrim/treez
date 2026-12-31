@@ -2,6 +2,8 @@
 
 A tree company's customer films the tree with a live AI guide. The film fills the owner's pricing table, code calculates the price, and the owner approves it from the video. The quote then goes out by email.
 
+What and why: [docs/PRD.md](docs/PRD.md).
+
 **Start it:** install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `uv run backend/server.py` and open http://localhost:8100. Without a key, the call plays what the AI said and saved in an earlier real call, and the page says so.
 
 **With the real AI:** copy `.env.example` to `.env`, add an OpenAI key, and run `uv run --env-file .env backend/server.py`. A phone needs https: `cloudflared tunnel --url http://127.0.0.1:8100` gives a temporary address.

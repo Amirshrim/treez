@@ -8,6 +8,7 @@ from types import SimpleNamespace as Thing
 class FakeModel:
     def __init__(self):
         self.events, self.sent = asyncio.Queue(), []
+        self.last_words = None  # an item that is still being saved when the call closes
 
     async def __aenter__(self):
         return self
@@ -38,6 +39,8 @@ class FakeModel:
         if event["type"] == "session.commentary.append":
             self.happen("session.output_transcript.delta", delta=event["content"])
         if event["type"] == "session.close":
+            if self.last_words:
+                self.call_tool(self.last_words)
             self.happen("session.closed", reason="close_requested", usage=Thing(seconds=12))
 
 

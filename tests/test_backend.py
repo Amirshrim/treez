@@ -118,11 +118,12 @@ def test_a_call_fills_the_checklist(phone, monkeypatch):
         assert line.receive_json() == {"next": "wires"}
         model.happen("session.output_transcript.delta", delta=" צעד אחורה")
         line.receive_json()
+        model.last_words = "water"
         line.send_text("done")
         while "ended" not in (message := line.receive_json()):
-            assert "caption" in message
+            assert "problem" not in message
     saved = storage.request_by_code(code)
-    assert saved["score"] == 15 and saved["found"]["size"]["second"] == 7.5 and saved["found"]["size"]["picture"]
+    assert saved["score"] == 25 and saved["found"]["size"]["second"] == 7.5 and saved["found"]["size"]["picture"]
     kinds = [event["type"] for event in model.sent]
     assert kinds.index("response.item.create") < kinds.index("response.create")
     assert any("נשארים במקום" in event.get("content", "") for event in model.sent)

@@ -153,12 +153,11 @@ async def call(phone: WebSocket):
         running = asyncio.create_task(talk.run(start["offer"]))
         listening = asyncio.create_task(listen(phone, talk))
         await asyncio.wait([running, listening], return_when=asyncio.FIRST_COMPLETED)
-        if talk.list.found:  # before the line closes, because the customer may tap Send at once
-            score = int(talk.list.score() + 0.5)
-            storage.update_request(job["id"], found=talk.list.found, answers=talk.list.answers(), score=score, calls=job["calls"] + 1)
+        keep(job, talk.list)  # before the line closes, because the customer may tap Send at once
         if not running.done() and hasattr(talk, "model"):
             await talk.close()
             await asyncio.wait([running], timeout=10)
+            keep(job, talk.list)  # the last answer can arrive while the call is closing
         running.cancel()
         listening.cancel()
         await asyncio.gather(running, listening, return_exceptions=True)
@@ -172,6 +171,13 @@ async def call(phone: WebSocket):
         await phone.send_json({"problem": "The live model isn't available right now."})
     finally:
         Counters.busy = False
+
+
+def keep(job, checklist):
+    """Saves what the film showed. A call that found nothing doesn't replace an earlier one."""
+    if checklist.found:
+        score = int(checklist.score() + 0.5)
+        storage.update_request(job["id"], found=checklist.found, answers=checklist.answers(), score=score, calls=job["calls"] + 1)
 
 
 async def listen(phone, talk):
