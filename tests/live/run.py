@@ -1,6 +1,6 @@
 """The whole flow against the real model, with a video as the camera and a recorded answer as the customer.
 
-Start the backend first, then: uv run tests/live/run.py tree <Dave's code> <folder for the results>   (or plant)
+Start the backend first, then: uv run --group live tests/live/run.py tree <Dave's code> <folder for the results>   (or plant)
 Uses Google Chrome. Saves pictures, everything the page showed, and the guide's voice (voice.webm).
 """
 

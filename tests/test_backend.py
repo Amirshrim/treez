@@ -185,7 +185,7 @@ def test_the_email_has_the_private_link(phone):
         assert f"https://testserver/#{code}" in db.execute("SELECT body FROM emails").fetchone()["body"]
 
 
-def test_without_a_key_a_saved_call_runs(phone, monkeypatch):
+def test_the_whole_flow_runs_without_a_key(phone, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setattr("saved_call.SECONDS", 0)
     log_in(phone, "tree")
@@ -194,7 +194,19 @@ def test_without_a_key_a_saved_call_runs(phone, monkeypatch):
         assert line.receive_json() == {"example": True}
         while (message := line.receive_json()) != {"ended": True}:
             assert "problem" not in message
+    assert phone.put("/video", content=b"film", headers={"content-type": "video/webm"}).status_code == 200
     assert phone.post("/send").status_code == 200
+
+    log_in_as_owner(phone)
+    job = phone.get("/jobs").json()[0]
+    answers = {name: OAK[name] for name in job["open"] if name != "wires"} | {"crane": "No"}
+    job = phone.post(f"/jobs/{job['id']}", json={"answers": answers, "utility_called": True}).json()
+    assert job["open"] == [] and job["range"]["wires"]
+    price = job["options"][0]["price"]
+    assert phone.post(f"/jobs/{job['id']}/approve", json={"price": price, "with_crane": False}).json()["price"] == price
+    assert phone.get(f"/jobs/{job['id']}/quote.pdf").content.startswith(b"%PDF")
+    with storage.database() as db:
+        assert f"${price:,}" in db.execute("SELECT body FROM emails ORDER BY id DESC").fetchone()["body"]
 
 
 def test_the_film_never_clears_the_wires():

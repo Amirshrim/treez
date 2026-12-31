@@ -140,7 +140,7 @@ async def call(phone: WebSocket):
         problem = "This demo has used all its calls."
     else:
         problem = None
-    if problem:
+    if job is None or problem:
         await phone.send_json({"problem": problem})
         await phone.close()
         return
@@ -162,8 +162,8 @@ async def call(phone: WebSocket):
         running.cancel()
         listening.cancel()
         await asyncio.gather(running, listening, return_exceptions=True)
-        if not running.cancelled() and running.exception():
-            raise running.exception()
+        if not running.cancelled() and (error := running.exception()):
+            raise error
         await phone.send_json({"ended": True})
     except (WebSocketDisconnect, RuntimeError):
         print("The phone disconnected", flush=True)

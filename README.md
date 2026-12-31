@@ -52,4 +52,4 @@ The phone never gets the key, and it can't send the model commands.
 
 Videos and the database are in `data/` on the computer that runs the backend. Videos are deleted after 30 days, when the backend starts. Picture and sound go to OpenAI during the call. A call costs about $0.07 a minute; one run allows 6 calls of 3 minutes.
 
-**Tests:** `uv run pytest`
+**Checks:** `uv run ruff check`, `uv run mypy` and `uv run pytest`. They need no key.

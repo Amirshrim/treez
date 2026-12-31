@@ -6,12 +6,17 @@ dependencies = ["fastapi", "fpdf2", "uharfbuzz", "openai[realtime]==3.77.0", "uv
 
 [dependency-groups]
 dev = [
+    "mypy",
     "pytest",
     "ruff",
-    "playwright",
     "httpx>=0.29.0",
     "pillow>=13.0.0",
 ]
+live = ["playwright"]  # only for tests/live: uv run --group live tests/live/run.py ...
+
+[tool.mypy]
+files = ["backend"]
+mypy_path = "backend"
 
 [tool.ruff]
 src = ["backend", "tests"]
