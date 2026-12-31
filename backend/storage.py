@@ -45,7 +45,7 @@ def videos():
     return DATA / "videos"
 
 
-def add_request(name, email, phone, address, subject):
+def add_request(name, email, phone, address):
     """Finds the customer by email or adds them, and opens a request. Returns its invitation code."""
     code = new_code()
     with database() as db:
@@ -55,7 +55,7 @@ def add_request(name, email, phone, address, subject):
                RETURNING id""",
             (email.lower(), name, phone, address),
         ).fetchone()["id"]
-        db.execute("INSERT INTO requests (customer_id, created_at, subject, code) VALUES (?, ?, ?, ?)", (customer, time.time(), subject, code))
+        db.execute("INSERT INTO requests (customer_id, created_at, code) VALUES (?, ?, ?)", (customer, time.time(), code))
     return code
 
 

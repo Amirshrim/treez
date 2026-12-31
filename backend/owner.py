@@ -8,7 +8,6 @@ from pydantic import BaseModel, Field
 
 import mail
 import storage
-from checklist import SUBJECTS
 from login import OWNER, logins
 from pdf import draw_quote
 from price import BUSINESS, price_options, price_range, questions_for, wires_are_cleared
@@ -43,16 +42,14 @@ class Approval(BaseModel):
 
 def view(job):
     """Everything Dave's page shows about one job."""
-    subject = SUBJECTS[job["subject"]]
     shown = {name: job[name] for name in ("id", "name", "email", "phone", "address", "score", "found", "answers", "utility_called", "price")}
-    shown |= {"thing": subject["thing"], "priced": subject["priced"], "has_video": bool(job["video"]), "real_mail": mail.is_real()}
-    if not subject["priced"]:
-        return shown | {"labels": {item["id"]: item["name"] for item in subject["items"]}, "options": [], "open": [], "range": None}
     answers = {"job": "Removal"} | job["answers"]
     asked = questions_for(answers)
     # The crane may stay open, because then he sees the price both ways
-    unsure = [name for name in asked if name not in ("crane", "wires") and answers.get(name, "Not sure") == "Not sure"]
+    unsure = [name for name in asked if name not in ("crane", "wires") and job["answers"].get(name, "Not sure") == "Not sure"]
     return shown | {
+        "has_video": bool(job["video"]),
+        "real_mail": mail.is_real(),
         "labels": {name: FACTORS[name]["label"] for name in asked},
         "choices": {name: FACTORS[name]["answers"] for name in asked},
         "warnings": warnings(answers, job["utility_called"]),

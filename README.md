@@ -2,7 +2,7 @@
 
 A tree company's customer films the tree with a live AI guide, code prices it from the film, and the owner, Dave, approves it from the video. What and why: [docs/PRD.md](docs/PRD.md).
 
-**Start it:** install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `uv run backend/server.py` and open http://localhost:8100. Without a key, the call plays a saved one: a sample film with the AI's words from a real call. Dave's code is printed at the start: tap **I already have a code** to see his list, with two sample jobs written from the owners' calls (T1 02:56, T1 08:49).
+**Start it:** install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `uv run backend/server.py` and open http://localhost:8100. Without a key, the call plays a saved one, without sound: the AI's words and answers from two real calls, over a sample film made of photos. Dave's code is printed at the start: tap **I already have a code** to see his list, with two sample jobs written from the owners' calls (T1 02:56, T1 08:49).
 
 **With the real AI:** copy `.env.example` to `.env`, add an OpenAI key, and run `uv run --env-file .env backend/server.py`. A phone needs https: `cloudflared tunnel --url http://127.0.0.1:8100` gives a temporary address.
 
@@ -20,8 +20,8 @@ customers (email is unique) ──< requests (code, film, the AI's answers, Dave
 | File | What it does |
 |---|---|
 | `backend/server.py`, `owner.py`, `login.py` | The customer's side; Dave's side; who is logged in |
-| `backend/call.py`, `prompts.py`, `saved_call.py`, `saved_calls.json` | One live call and what we tell the AI; a call without a key |
-| `backend/checklist.py`, `subjects.json` | What to collect, and the score |
+| `backend/call.py`, `prompts.py`, `saved_call.py`, `saved_call.json` | One live call and what we tell the AI; a call without a key |
+| `backend/checklist.py`, `checklist.json` | What to collect, and the score |
 | `backend/decision_table.json`, `questions.py`, `price.py` | The pricing table, its warnings, the price and the range |
 | `backend/quote.py`, `pdf.py`, `mail.py`, `business.json` | The quote, its email, and the company's details and rates |
 | `backend/storage.py`, `schema.sql`, `sample_jobs.py`, `sample_jobs.json` | Saves and loads in SQLite; the sample jobs |
@@ -70,9 +70,10 @@ Claude Code, as separate agents: product, PRD, pipeline, and one that runs the r
 | What the AI got wrong | How it was caught | Fix |
 |---|---|---|
 | Its "live" guide played recorded sentences | Amir, asking what the recordings were | `fca51a7` |
-| The guide's voice was silent in his browser | Amir, filming an office plant | `fca51a7` |
+| The guide's voice was silent in his browser | Amir, filming a plant in his office | `fca51a7` |
 | After the film, the customer saw no price range | Amir, testing on his iPhone | `fca51a7` |
 | The guide said 15 meters, and 60 to 80 ft was saved | An agent, reading a real call | `ba36f88` |
+| The customer saw up to $5,100, and Dave's first price was $5,320 | An agent, comparing the two pages | `3d63795` |
 | An answer given just before Finish was lost | An agent, comparing the log with Dave's page | `ec694a0` |
 
 The first three were in prototypes, before this repository's first commit.

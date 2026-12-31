@@ -13,7 +13,6 @@ from openai import AsyncOpenAI
 from checklist import Checklist
 from price import price_range
 from prompts import CLOSING, GREETING, LANGUAGES, MOVING_ON, SAFE_LINE, SAVE, UNSAFE, meanings, save_tool, talk
-from questions import FACTORS
 
 LIVE_MODEL = "gpt-live-1.2"  # sees video and speaks
 SAVE_MODEL = "gpt-6-luna"  # turns what was said into checklist entries
@@ -23,8 +22,8 @@ ITEM_SECONDS = 20  # after this long on one item, move on to another
 
 
 class Call:
-    def __init__(self, subject, language, to_phone):
-        self.list = Checklist(subject)
+    def __init__(self, language, to_phone):
+        self.list = Checklist()
         self.language = language if language in LANGUAGES else "en"
         self.to_phone = to_phone  # sends one message to the phone
         self.caption = ""
@@ -40,7 +39,7 @@ class Call:
         nothing = {"data_channel": {"allowed_client_events": [], "allowed_server_events": []}}
         session = {
             "model": LIVE_MODEL,
-            "instructions": talk(self.list.subject, self.language),
+            "instructions": talk(self.language),
             "client": nothing,
             "delegation": {
                 "type": "responses",
@@ -48,9 +47,9 @@ class Call:
                     "model": SAVE_MODEL,
                     "instructions": SAVE.format(
                         language={"he": "Hebrew", "en": "English"}[self.language],
-                        meanings=meanings(FACTORS, self.list.items) if self.list.subject["priced"] else "",
+                        meanings=meanings(),
                     ),
-                    "tools": [save_tool({item: self.list.answers_for(item) for item in self.list.items})],
+                    "tools": [save_tool()],
                 },
             },
         }

@@ -12,8 +12,8 @@ def add_sample_jobs():
     if storage.sent_requests():
         return
     for job in json.loads(Path(__file__).with_name("sample_jobs.json").read_text()):
-        code = storage.add_request(**job["customer"], subject="tree")
-        checklist = Checklist("tree")
+        code = storage.add_request(**job["customer"])
+        checklist = Checklist()
         for detail in job["filmed"]:
             checklist.save(**detail)
         number = storage.request_by_code(code)["id"]

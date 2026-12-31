@@ -4,34 +4,18 @@ const $ = (id) => document.getElementById(id);
 const icon = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-// What each kind of invitation says, and what the drawing behind it shows
-const TEXTS = {
-  tree: {
-    'home-line': "Dave's Tree Service wants to see the tree in your backyard.", 'home-film': 'Film the tree',
-    'home-end': 'Dave gets the job, with pictures', 'home-end-small': 'He checks it and sends you a price',
-    'safe-line': 'Never go near wires or under loose branches. Stop before you film, and lower the phone when you walk.',
-    sub: 'Details collected, out of 100. Dave sends the price after he checks it.',
-  },
-  plant: {
-    'home-line': 'Dave wants to see the plant in your office.', 'home-film': 'Film the plant',
-    'home-end': 'Dave comes to take care of it', 'home-end-small': 'He arrives already knowing the plant',
-    'safe-line': "Don't touch cables or climb on furniture. Stop before you film, and lower the phone when you walk.",
-    sub: 'Details collected, out of 100. Dave checks the rest when he comes.',
-  },
-};
+// Where the camera of the drawn yard stands behind each screen
 const VIEWS = {
   welcome: { p: [10, 4.2, 33], t: [-0.8, 6.4, 0], fov: 52, lift: 0.2 },
   tree: { p: [-4, 3.2, 33], t: [-1.2, 5.6, 0], fov: 54, lift: 0.23 },
   treeSide: { p: [14, 6, 21], t: [2.5, 5, 0], fov: 52, lift: 0.17 },
-  plant: { p: [998, 3.2, 11.5], t: [1000, 2.1, 0], fov: 46, lift: 0.24 },
-  plantSide: { p: [1004.2, 3.4, 10], t: [1000, 2.1, 0], fov: 46, lift: 0.24 },
 };
-let subject = 'tree', items = [], example = false, found = {}, score = 0, range = null, view = 'welcome', call = null;
+let items = [], example = false, found = {}, score = 0, range = null, view = 'welcome', call = null;
 
 function show(name) {
   for (const s of ['welcome', 'details', 'code', 'home', 'guide', 'cam', 'result']) { $(s).classList.toggle('on', s === name); $(s).inert = s !== name; }
   $('hometop').classList.toggle('on', name === 'home');
-  view = ['welcome', 'details', 'code'].includes(name) ? 'welcome' : name === 'guide' ? subject + 'Side' : subject;
+  view = ['welcome', 'details', 'code'].includes(name) ? 'welcome' : name === 'guide' ? 'treeSide' : 'tree';
 }
 
 // Sends something to the backend. Returns [worked, answer]
@@ -86,8 +70,7 @@ $('codeform').onsubmit = async (e) => {
 };
 function openLobby(mine) {
   if (mine.owner) { location.href = 'owner.html'; return; }
-  ({ subject, items, example } = mine);
-  for (const [id, text] of Object.entries(TEXTS[subject])) $(id).textContent = text;
+  ({ items, example } = mine);
   $('hello').textContent = `Hi ${mine.name.split(' ')[0]}`;
   $('toguide').disabled = mine.sent; $('toguide').textContent = mine.sent ? 'Sent. Dave will email your quote' : "Let's go";
   show('home');
@@ -172,7 +155,6 @@ function takePicture() {
 // ---------- Result ----------
 function drawEstimate() {
   const dollars = (n) => '$' + n.toLocaleString('en-US');
-  $('estimate').hidden = subject !== 'tree';
   $('estimate-top').textContent = range ? 'Probably between' : 'No price range yet';
   $('estimate-price').textContent = range ? `${dollars(range.low)} and ${dollars(range.high)}` : '';
   const missing = items.filter((i) => !found[i.id]).map((i) => i.name.toLowerCase());
@@ -182,7 +164,7 @@ function drawEstimate() {
 }
 function showResult(problem) {
   show('result'); $('result').scrollTop = 0;
-  $('sub').textContent = problem ? `${problem} Your film is safe, and you can still send it.` : TEXTS[subject].sub;
+  $('sub').textContent = problem ? `${problem} Your film is safe, and you can still send it.` : 'Details collected, out of 100. Dave sends the price after he checks it.';
   $('headline').textContent = score >= 80 ? 'Dave has what he needs' : score >= 50 ? 'A good start' : 'Dave will need more';
   $('score2').textContent = Math.round(score);
   $('arc2').style.strokeDashoffset = ARC;
@@ -218,7 +200,6 @@ $('again').onclick = () => show('home');
 let yard = null;
 try { yard = buildYard($('yard')); } catch (e) { console.error(e); } // without 3D the app still works
 if (yard) {
-  Object.values(yard.marks).forEach((m) => (m.visible = false));
   const eye = { p: [16, 9, 48], t: [-0.6, 6.4, 0], fov: 52, lift: 0.2 };
   let last = performance.now();
   const frame = (now) => {
@@ -227,12 +208,11 @@ if (yard) {
     const v = VIEWS[view], time = now / 1000, step = 1 - Math.exp(-Math.min(0.05, (now - last) / 1000) * 2.2);
     last = now;
     if ($('yard').hidden) return;
-    if (Math.abs(v.p[0] - eye.p[0]) > 500) { eye.p = [...v.p]; eye.t = [...v.t]; } // yard and office are far apart: cut, don't fly
     const drift = calm.matches ? 0 : Math.sin(time * 0.25) * 0.8;
     for (let i = 0; i < 3; i++) { eye.p[i] += (v.p[i] + (i ? 0 : drift) - eye.p[i]) * step; eye.t[i] += (v.t[i] - eye.t[i]) * step; }
     eye.fov += (v.fov - eye.fov) * step; eye.lift += (v.lift - eye.lift) * step;
     yard.camera.position.set(...eye.p); yard.camera.lookAt(...eye.t); yard.camera.fov = eye.fov;
-    yard.draw(eye.lift, time);
+    yard.draw(eye.lift);
   };
   requestAnimationFrame(frame);
 }

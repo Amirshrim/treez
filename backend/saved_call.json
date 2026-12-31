@@ -1,0 +1,23 @@
+[
+  {"said": "Hi! Do you want the tree removed, or only trimmed?", "saved": []},
+  {"said": "I see overhead wires. Stay well away.", "saved": [
+    {"item": "wires", "answer": "Near or touching", "sure": true, "note": "Overhead wires and utility pole visible near trees"}
+  ]},
+  {"said": "I see the whole tree and open sky.", "saved": [
+    {"item": "size", "answer": "30 to 60 ft", "sure": false, "note": "Whole tree visible; about 50 feet, no clear scale"}
+  ]},
+  {"said": "Turn the phone toward the tree and sky above it.", "saved": [
+    {"item": "under", "answer": "House, pool or fence", "sure": true, "note": "Tree canopy above house and fence"}
+  ]},
+  {"said": "The trunk looks blurry; zoom in and hold still.", "saved": [
+    {"item": "trunk", "answer": "None seen", "sure": false, "note": "Trunk and base visible, image blurry"}
+  ]},
+  {"said": "Thanks, I've got those details.", "saved": [
+    {"item": "job", "answer": "Removal", "sure": true, "note": "Customer wants whole tree removed"},
+    {"item": "access", "answer": "People only", "sure": true, "note": "Forty-two-inch gate; only people fit"},
+    {"item": "drag", "answer": "Long and sloped", "sure": true, "note": "Way to street is long and slopes"},
+    {"item": "stump", "answer": "Yes", "sure": true, "note": "Customer wants stump ground"},
+    {"item": "haul", "answer": "Yes", "sure": true, "note": "Customer wants all wood and chips removed"}
+  ]},
+  {"said": "That's everything I need. Thank you! You can tap Finish.", "saved": []}
+]

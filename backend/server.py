@@ -7,7 +7,6 @@ import asyncio
 import shutil
 import time
 from pathlib import Path
-from typing import Literal
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
@@ -19,7 +18,7 @@ import mail
 import owner
 import storage
 from call import Call
-from checklist import SUBJECTS
+from checklist import ITEMS
 from login import LOGIN_SECONDS, OWNER, logins
 from price import BUSINESS
 from sample_jobs import add_sample_jobs
@@ -45,7 +44,6 @@ class QuoteRequest(BaseModel):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=120)
     phone: str = Field(default="", max_length=30)
     address: str = Field(default="", max_length=120)
-    subject: Literal["tree", "plant"]
 
 
 class Login(BaseModel):
@@ -94,8 +92,8 @@ def describe(who):
     if who == OWNER:
         return {"owner": True}
     job = storage.load_request(who)
-    items = [{key: item.get(key, False) for key in ("id", "name", "icon", "points", "spoken")} for item in SUBJECTS[job["subject"]]["items"]]
-    return {"owner": False, "name": job["name"], "subject": job["subject"], "items": items, "sent": bool(job["sent_at"]), "example": no_key()}
+    items = [{key: item.get(key, False) for key in ("id", "name", "icon", "points", "spoken")} for item in ITEMS.values()]
+    return {"owner": False, "name": job["name"], "items": items, "sent": bool(job["sent_at"]), "example": no_key()}
 
 
 @app.put("/video")
@@ -154,7 +152,7 @@ async def call(phone: WebSocket):
     Counters.calls += 1
     try:
         start = await phone.receive_json()
-        talk = (SavedCall if no_key() else Call)(job["subject"], start.get("language"), phone.send_json)
+        talk = (SavedCall if no_key() else Call)(start.get("language"), phone.send_json)
         running = asyncio.create_task(talk.run(start["offer"]))
         listening = asyncio.create_task(listen(phone, talk))
         await asyncio.wait([running, listening], return_when=asyncio.FIRST_COMPLETED)

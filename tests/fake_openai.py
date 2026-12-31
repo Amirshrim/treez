@@ -25,7 +25,7 @@ class FakeModel:
     def happen(self, type, **fields):
         self.events.put_nowait(Thing(type=type, **fields))
 
-    def call_tool(self, item, answer="Seen", sure=True, note="note", moment=None):
+    def call_tool(self, item, answer="Yes", sure=True, note="note", moment=None):
         call = {
             "type": "function_call",
             "call_id": "c1",

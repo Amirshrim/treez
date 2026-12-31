@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS requests (
     id             INTEGER PRIMARY KEY,
     customer_id    INTEGER NOT NULL REFERENCES customers (id),
     created_at     REAL NOT NULL,             -- seconds since 1970
-    subject        TEXT NOT NULL,             -- "tree" or "plant"
     code           TEXT NOT NULL UNIQUE,      -- the invitation code we emailed
 
     -- From the film
