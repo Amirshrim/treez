@@ -1,0 +1,8 @@
+{
+  "name": "Dave's Tree Service",
+  "phone": "(555) 010-0142",
+  "valid_days": 30,
+  "tax_percent": 0,
+  "terms": "Payment is due when the work is done.",
+  "rates": {"crew_hour": 240, "crane": 1500, "stump": 260, "haul": 200}
+}

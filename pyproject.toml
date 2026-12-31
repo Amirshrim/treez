@@ -1,0 +1,21 @@
+[project]
+name = "treez"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "fpdf2", "uharfbuzz", "openai[realtime]==3.77.0", "uvicorn[standard]"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "playwright",
+    "httpx>=0.29.0",
+    "pillow>=13.0.0",
+]
+
+[tool.ruff]
+src = ["backend", "tests"]
+line-length = 150
+
+[tool.pytest.ini_options]
+pythonpath = ["backend", "tests"]

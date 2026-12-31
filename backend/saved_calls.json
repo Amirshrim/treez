@@ -1,0 +1,16 @@
+{
+  "tree": [
+    {"said": "היי, להוריד את כל העץ, או רק לגזום?", "saved": []},
+    {"said": "אני רואה חוטים, מתעדת את זה.", "saved": [{"item": "wires", "answer": "Near or touching", "sure": false, "note": "חוטים רבים מעל העצים ובסביבתם"}]},
+    {"said": "תראו את כל העץ, מהקרקע עד הצמרת. כוונו למעלה והחזיקו יציב.", "saved": []},
+    {"said": "עכשיו רואים את כולו, אני בודקת.", "saved": [{"item": "size", "answer": "60 to 80 ft", "sure": false, "note": "עץ גדול, הגובה מוערך לפי הפריים"}]},
+    {"said": "תראו לי מה יש מתחת לעץ ומסביב.", "saved": [{"item": "under", "answer": "House, pool or fence", "sure": false, "note": "בית סמוך לעץ בפריים"}]},
+    {"said": "מעולה, מתעדת הורדה, טחינת גדם ופינוי מלא. כוונו אל הגזע, ותקרבו עם הזום.", "saved": [{"item": "job", "answer": "Removal", "sure": true, "note": "רוצה להוריד את כל העץ"}, {"item": "stump", "answer": "Yes", "sure": true, "note": "רוצה לטחון גם את הגדם"}, {"item": "haul", "answer": "Yes", "sure": true, "note": "רוצה לפנות את העץ והגזם"}]}
+  ],
+  "plant": [
+    {"said": "היי! הראו לי את כל הצמח, מהעציץ ועד למעלה.", "saved": []},
+    {"said": "רגע, אני בודקת את הפריים.", "saved": [{"item": "wires", "answer": "Seen", "sure": true, "note": "שני שקעים על הקיר סמוך לצמח"}, {"item": "around", "answer": "Seen", "sure": true, "note": "הצמח צמוד לקיר כחול"}]},
+    {"said": "לא נורא, נמשיך. הראו לי כמה עלים מקרוב.", "saved": [{"item": "leaves", "answer": "Seen", "sure": true, "note": "עלים ירוקים נראים היטב, כמה עלים בהירים"}]},
+    {"said": "רשמתי. שנייה, אני בודקת מה עוד חסר.", "saved": [{"item": "water", "answer": "Seen", "sure": true, "note": "השקיה לפני יומיים"}, {"item": "move", "answer": "Seen", "sure": true, "note": "אין צורך להזיז, הצמח נשאר כאן"}, {"item": "path", "answer": "Seen", "sure": false, "note": "רצפה מרוצפת ודלת סמוכה, הדרך לא נראית במלואה"}]}
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "about": "Every question the product can ask, and what each answer does to the hours, the price and the equipment. T1 and T2 are the two owner calls. Hours and rates are our assumptions unless the evidence says otherwise.",
+
+  "factors": [
+    {
+      "id": "job", "label": "Job", "group": "The tree", "step": "job", "on_a_trim": "ask",
+      "question": "Are you removing the tree or trimming it?",
+      "answers": ["Removal", "Trim"],
+      "evidence": ["T1 08:49: removals and trims are priced differently"]
+    },
+    {
+      "id": "size", "label": "Height", "group": "The tree", "step": "check", "on_a_trim": "ask",
+      "question": "About how tall is the tree?",
+      "answers": ["Up to 30 ft", "30 to 60 ft", "60 to 80 ft", "Over 80 ft", "Not sure"],
+      "bring": {
+        "Up to 30 ft": "Ladder",
+        "30 to 60 ft": "Climbing gear",
+        "60 to 80 ft": "Climbing gear",
+        "Over 80 ft": "Climbing gear"
+      },
+      "evidence": ["T1 02:14", "https://arbostar.com/education-hub/how-to-price-your-tree-service-right"]
+    },
+    {
+      "id": "wires", "label": "Wires", "group": "Around it", "step": "check", "on_a_trim": "ask",
+      "question": "Any wires near the tree or the drop zone?",
+      "heard_if": "Any wire or power pole seen or mentioned near the tree counts as near, also when the distance is unclear.",
+      "answers": ["None", "Near or touching", "Not sure"],
+      "warn": {
+        "Near or touching": "Stop. Treat every wire as live and call the utility before you send a price.",
+        "Not sure": "Walk around and look up, then answer. You can't see every wire from one spot."
+      },
+      "add_hours": {"Near or touching": 2},
+      "evidence": ["T1 08:49", "T2 05:11", "https://www.osha.gov/etools/electric-power/overhead-line-work/line-clearance-tree-trimming-operations"]
+    },
+    {
+      "id": "under", "label": "Under it", "group": "Around it", "step": "check", "on_a_trim": "only if he says it",
+      "question": "Is anything under it, like a house, a pool or a fence?",
+      "heard_if": "Anything the tree could hit counts, also when he says it leans toward the house or stands over a pool.",
+      "answers": ["Nothing", "House, pool or fence", "Not sure"],
+      "warn": {
+        "House, pool or fence": "Plan how each piece comes down.",
+        "Not sure": "Walk the whole drop zone."
+      },
+      "add_hours": {"House, pool or fence": 2, "Not sure": 2},
+      "bring": {"House, pool or fence": "Rigging gear, with the plate"},
+      "evidence": ["T1 04:18", "T1 07:50", "T2 01:36", "T2 02:26", "https://www.getjobber.com/academy/tree-service-arborist/how-to-price-tree-removal/"]
+    },
+    {
+      "id": "crane", "label": "Crane", "group": "Getting it out", "step": "check", "on_a_trim": "never",
+      "question": "If price didn't matter, would you bring a crane?",
+      "heard_if": "He says whether the job needs one. 'The customer doesn't want a crane' is not an answer.",
+      "answers": ["Yes", "No", "Not sure"],
+      "warn": {
+        "Yes": "Here is the price both ways. Think twice before dropping the crane to go cheaper.",
+        "Not sure": "Here is the price both ways, with and without a crane."
+      },
+      "evidence": ["T2 01:36", "T2 06:39", "T1 07:50"]
+    },
+    {
+      "id": "drag", "label": "Drag", "group": "Getting it out", "step": "check", "on_a_trim": "only if he says it",
+      "question": "Is the drag to the chipper long, sloped, or both?",
+      "heard_if": "He gives a length or mentions a slope. 'We'll drag it' or a plain yes is not an answer.",
+      "answers": ["Short and flat", "Long or sloped", "Long and sloped", "Not sure"],
+      "warn": {
+        "Long or sloped": "Walk the drag before you send a price.",
+        "Long and sloped": "This can turn one day into two.",
+        "Not sure": "Walk the drag before you send a price."
+      },
+      "add_hours": {"Long or sloped": 2, "Long and sloped": 4, "Not sure": 2},
+      "bring": {
+        "Long or sloped": "Mini loader, if it fits the gate",
+        "Long and sloped": "Mini loader, if it fits the gate and the slope"
+      },
+      "evidence": ["T1 02:56", "T1 07:50", "T2 05:11", "https://arbostar.com/education-hub/how-to-price-your-tree-service-right"]
+    },
+    {
+      "id": "access", "label": "Access", "group": "Getting it out", "step": "check", "on_a_trim": "only if he says it",
+      "question": "Can a truck or a loader get to the tree?",
+      "heard_if": "He says what gets through. A gate width alone is not an answer.",
+      "answers": ["Truck or loader", "People only", "Only through a neighbor", "Not sure"],
+      "warn": {
+        "People only": "Everything goes out by hand.",
+        "Only through a neighbor": "Get the neighbor's OK in writing and take photos before you start.",
+        "Not sure": "Measure the gate and check it against your machine."
+      },
+      "add_hours": {"People only": 2, "Only through a neighbor": 2, "Not sure": 2},
+      "bring": {"Truck or loader": "Mats for the lawn", "People only": "One more ground worker"},
+      "evidence": ["T1 02:56", "T1 04:18", "T1 07:50", "T2 03:57", "https://tcimag.tcia.org/business-strategy/be-careful-using-the-neighbors-yard-to-gain-access/"]
+    },
+    {
+      "id": "trunk", "label": "Trunk", "group": "The tree", "step": "check", "on_a_trim": "only if he says it",
+      "question": "Do you see any rot, hollow or dead wood?",
+      "answers": ["None seen", "Rot, hollow or dead", "Not sure"],
+      "warn": {
+        "Rot, hollow or dead": "It may not hold a climber or rigging.",
+        "Not sure": "Walk around the tree and look at the whole trunk and the base."
+      },
+      "add_hours": {"Rot, hollow or dead": 2},
+      "bring": {"Rot, hollow or dead": "Lift, so nobody climbs weak wood"},
+      "evidence": ["T1 02:56", "T1 07:50", "T2 02:26", "https://tcimag.tcia.org/training/rigging/climbing-and-rigging-critical-risk-ash-trees/"]
+    },
+    {
+      "id": "stump", "label": "Stump grinding", "group": "In the price", "step": "included", "on_a_trim": "never",
+      "question": "Does the price include grinding the stump?",
+      "answers": ["Yes", "No"],
+      "bring": {"Yes": "Stump grinder"},
+      "evidence": ["T1 05:23", "T1 05:42", "https://content.ces.ncsu.edu/how-to-hire-a-tree-care-professional"]
+    },
+    {
+      "id": "haul", "label": "Hauling wood and chips", "group": "In the price", "step": "included", "on_a_trim": "ask",
+      "question": "Does the price include hauling the wood and chips away?",
+      "answers": ["Yes", "No"],
+      "evidence": ["T1 07:04", "https://content.ces.ncsu.edu/how-to-hire-a-tree-care-professional"]
+    }
+  ],
+
+  "base_hours_note": "Our assumption: a 3-person crew in an easy yard. The nearest source is ArboStar's example of a large oak in one full day.",
+  "base_hours": {
+    "Removal": {"Up to 30 ft": 2, "30 to 60 ft": 5, "60 to 80 ft": 8, "Over 80 ft": 12, "Not sure": 8},
+    "Trim": {"Up to 30 ft": 1, "30 to 60 ft": 2, "60 to 80 ft": 3, "Over 80 ft": 4, "Not sure": 3}
+  },
+
+  "starting_rates_note": "Dollars. The owner sees these the first time and sets his own. Crew hour: a cost of about 190 (arbostar.com) plus a 20% margin. Crane: one day, about 1,200 (arbostar.com) plus the same margin. Stump: middle of 120 to 400 (housecallpro.com). Hauling: our guess.",
+  "starting_rates": {"crew_hour": 240, "crane": 1500, "stump": 260, "haul": 200}
+}
