@@ -40,6 +40,8 @@ The phone never gets the key, and it can't send the model commands.
 | `page/index.html`, `page/app.js`, `page/call.js`, `page/yard.js` | The customer's screens, the live call, the drawn tree (with [three.js](https://threejs.org), MIT license) |
 | `page/owner.html`, `page/owner.js` | Dave's list and one job |
 | `tests/` | Rules and the whole flow with a pretend AI; `tests/live/` runs it with the real one |
+| `.github/workflows/ci.yml`, `.github/workflows/deploy.yml` | Checks every change and builds a version; deploys a version by hand |
+| `deploy/Dockerfile`, `deploy/compose.yaml` | Packs the product; runs it with https and a disk for the videos and the database |
 
 ## How the AI is kept in check
 
@@ -53,3 +55,19 @@ The phone never gets the key, and it can't send the model commands.
 Videos and the database are in `data/` on the computer that runs the backend. Videos are deleted after 30 days, when the backend starts. Picture and sound go to OpenAI during the call. A call costs about $0.07 a minute; one run allows 6 calls of 3 minutes.
 
 **Checks:** `uv run ruff check`, `uv run mypy` and `uv run pytest`. They need no key.
+
+## From merge to live
+
+1. **Every pull request to main** is checked: lint, format, types, tests, and the image must build. The tests run the whole flow without a key.
+2. **Every change on main** is checked again. If it passes, the image is saved as a new version, such as `v7`.
+3. **Deploying is by hand:** Actions > Deploy > Run workflow, and type a version. It starts that image and checks that it answers. To roll back, deploy an older version. For now the server is a **mock**, a temporary machine of GitHub's.
+
+| Step, in seconds | [Cold cache](https://github.com/Amirshrim/treez/actions/runs/52994878937/attempts/1) | [Warm cache](https://github.com/Amirshrim/treez/actions/runs/52994878937/attempts/2) | On a real server |
+|---|---|---|---|
+| Lint, format and types | 10 | 1 | same |
+| Tests | 6 | 6 | same |
+| Build the image | 12 | 18 | same |
+| **Whole CI run**, with setup | **48** | **37** | same |
+| Deploy; health check; rollback | | | 10; 5; 10, estimated |
+
+The type check's cache saves most, 9 seconds. Caching the packages saves about 1. The image build varies from run to run. A failing pull request shows red, but GitHub's free plan can't block merging it in a private repository.
