@@ -510,7 +510,7 @@ def test_a_new_version_keeps_the_companies_data(monkeypatch, tmp_path):
     with storage.database() as db:
         db.execute("PRAGMA user_version = 0")  # as in versions before the numbered files
     storage.add_customer("karen@example.com", "Karen", "555", "")
-    add_table_change(monkeypatch, tmp_path, "ALTER TABLE customers ADD COLUMN note TEXT NOT NULL DEFAULT 'new' -- the end")
+    add_table_change(monkeypatch, tmp_path, "ALTER TABLE customers ADD COLUMN note TEXT NOT NULL DEFAULT 'new'; -- the end")
     storage.prepare()
     storage.prepare()  # a restart doesn't run it again
     customer = storage.find_customer("karen@example.com")

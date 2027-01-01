@@ -1,7 +1,7 @@
 """Saves and loads everything: one SQLite file and a folder of videos.
 
-The tables are in backend/tables. To change them, add a file with the next number. Never edit an old one, because it already ran
-on the companies' data. A change may only add, so the version before it still works after a rollback.
+The tables are in backend/tables. To change them, add a file with the next number, and end each command in it with a
+semicolon. Never edit an old file, because it already ran on the companies' data. A change may only add, so the version before it still works after a rollback.
 """
 
 import json
