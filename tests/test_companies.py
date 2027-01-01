@@ -199,7 +199,9 @@ def test_many_requests_at_once_stay_apart():
         phone.join()
     for company in ("dave", "ridge"):
         with storage.database() as db:
-            rows = db.execute("SELECT name, quote_number FROM requests WHERE business = ? ORDER BY quote_number", (company,)).fetchall()
+            rows = db.execute(
+                "SELECT customer_name AS name, quote_number FROM requests WHERE business = ? ORDER BY quote_number", (company,)
+            ).fetchall()
         assert [row["quote_number"] for row in rows] == [1, 2, 3, 4, 5, 6] and all(row["name"].startswith(company) for row in rows)
 
 

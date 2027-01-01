@@ -133,7 +133,7 @@ def add_request(email, details, business, visit=False):
     with database() as db:
         db.execute("INSERT INTO customers (email, name, phone, address) VALUES (?, '', '', '') ON CONFLICT (email) DO NOTHING", (email.lower(),))
         number = db.execute(
-            """INSERT INTO requests (customer_id, name, phone, address, created_at, business, code, visit, quote_number)
+            """INSERT INTO requests (customer_id, customer_name, customer_phone, customer_address, created_at, business, code, visit, quote_number)
             SELECT id, ?, ?, ?, ?, ?, ?, ?, (SELECT coalesce(max(quote_number), 0) + 1 FROM requests WHERE business = ?)
             FROM customers WHERE email = ? RETURNING id""",
             (details["name"], details["phone"], details["address"], time.time(), business, new_code(), visit, business, email.lower()),
@@ -152,23 +152,25 @@ def _read(row):
     return dict(row) | {"found": json.loads(row["found"]), "answers": json.loads(row["answers"])} if row else None
 
 
-WITH_EMAIL = "SELECT requests.*, email FROM requests JOIN customers ON customers.id = customer_id"
+# A request without its own details was made by the version before them, after a rollback
+WITH_CUSTOMER = """SELECT requests.*, email, coalesce(customer_name, name) AS name, coalesce(customer_phone, phone) AS phone,
+    coalesce(customer_address, address) AS address FROM requests JOIN customers ON customers.id = customer_id"""
 
 
 def request_by_code(code):
     """A visit has no code to type: the company filmed it."""
     with database() as db:
         fresh = time.time() - CODE_DAYS * DAY
-        return _read(db.execute(f"{WITH_EMAIL} WHERE code = ? AND created_at > ? AND visit = 0", (code, fresh)).fetchone())
+        return _read(db.execute(f"{WITH_CUSTOMER} WHERE code = ? AND created_at > ? AND visit = 0", (code, fresh)).fetchone())
 
 
 def load_request(number):
     """For the customer who is filming it, and for our own use. A company goes through sent_request."""
     with database() as db:
-        return _read(db.execute(f"{WITH_EMAIL} WHERE requests.id = ?", (number,)).fetchone())
+        return _read(db.execute(f"{WITH_CUSTOMER} WHERE requests.id = ?", (number,)).fetchone())
 
 
-SENT_TO = f"{WITH_EMAIL} WHERE business = ? AND sent_at IS NOT NULL"  # all that a company may see
+SENT_TO = f"{WITH_CUSTOMER} WHERE business = ? AND sent_at IS NOT NULL"  # all that a company may see
 
 
 def sent_request(number, business):
@@ -187,7 +189,7 @@ def requests_of(customer):
     with database() as db:
         fresh = time.time() - CODE_DAYS * DAY
         rows = db.execute(
-            f"{WITH_EMAIL} WHERE customer_id = ? AND (sent_at IS NOT NULL OR created_at > ?) ORDER BY created_at DESC", (customer, fresh)
+            f"{WITH_CUSTOMER} WHERE customer_id = ? AND (sent_at IS NOT NULL OR created_at > ?) ORDER BY created_at DESC", (customer, fresh)
         )
         return [_read(row) for row in rows]
 

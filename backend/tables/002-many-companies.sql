@@ -17,10 +17,12 @@ CREATE TABLE businesses (
 
 -- A customer's details are kept on each request, so a company sees only what its own customers gave it.
 -- The details in "customers" fill the next request. They are empty until the customer types an emailed code.
-ALTER TABLE requests ADD COLUMN name TEXT NOT NULL DEFAULT '';
-ALTER TABLE requests ADD COLUMN phone TEXT NOT NULL DEFAULT '';
-ALTER TABLE requests ADD COLUMN address TEXT NOT NULL DEFAULT '';
-UPDATE requests SET (name, phone, address) = (SELECT name, phone, address FROM customers WHERE customers.id = customer_id);
+-- The names differ from those in "customers", because the version before this one asks for a plain "name".
+ALTER TABLE requests ADD COLUMN customer_name TEXT;
+ALTER TABLE requests ADD COLUMN customer_phone TEXT;
+ALTER TABLE requests ADD COLUMN customer_address TEXT;
+UPDATE requests SET (customer_name, customer_phone, customer_address) =
+    (SELECT name, phone, address FROM customers WHERE customers.id = customer_id);
 
 -- Each company counts its own quotes: 1, 2, 3. One count for all would show a company how busy the others are.
 ALTER TABLE requests ADD COLUMN quote_number INTEGER;

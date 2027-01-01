@@ -149,7 +149,7 @@ def approve(number: int, body: Approval, request: Request):
         raise HTTPException(409, "Answer what is still open first.")
     answers = {"job": "Removal"} | job["answers"]
     sections = quote_sections(answers, body.price, body.with_crane, business["rates"], option["price"])
-    pdf = draw_quote(business, str(job["quote_number"]), date.today(), job, sections, body.price, wood_note(answers))
+    pdf = draw_quote(business, str(job["quote_number"] or number), date.today(), job, sections, body.price, wood_note(answers))
     if not storage.keep_quote(number, body.price, pdf):
         raise HTTPException(409, "The quote already went out.")
     delivered = mail.send(job["email"], f"Your quote from {business['name']}", write_message(answers, body.price, body.with_crane, business), pdf)
