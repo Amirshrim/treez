@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your company on treez</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="site.css">
+<style>
+.scene::after{content:"";position:absolute;inset:0;background:rgba(6,14,9,.35)}
+main{max-width:500px;margin:auto;padding:calc(22px + env(safe-area-inset-top,0px)) 14px 60px}
+.panel form,.panel section{display:grid;gap:18px}
+.pair{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;align-items:end}
+#problem{font-weight:700;color:#8a2f00}
+.white{background:#fff;border-radius:18px;padding:14px 16px;font-weight:700;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><img src="photos/road.webp" alt="" class="on"></div>
+<main>
+<div class="panel">
+  <form id="company" hidden>
+    <p class="small">Step 1 of 4</p>
+    <h1>Your company</h1>
+    <p>Your customers film their tree. You get the film with a price, before you drive.</p>
+    <label class="field">Company name<input name="name" required maxlength="60" autocomplete="organization"></label>
+    <label class="field">Your first name<input name="owner" required maxlength="40" autocomplete="given-name"></label>
+    <label class="field">Business phone<input name="phone" type="tel" required maxlength="30" autocomplete="tel"></label>
+    <label class="field">Business email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <button class="go">Next: your rates</button>
+    <a class="quiet" href="owner.html">I already have a company here</a>
+  </form>
+
+  <form id="rates" hidden>
+    <p class="small" id="rates-step">Step 2 of 4</p>
+    <h1>Your rates</h1>
+    <p>In dollars. We calculate every price from these, and you approve each one.</p>
+    <div class="pair">
+      <label class="field">Your crew, per hour<input name="crew_hour" type="number" required min="1" max="10000" inputmode="numeric"></label>
+      <label class="field">A crane, per job<input name="crane" type="number" required min="1" max="100000" inputmode="numeric"></label>
+      <label class="field">Grinding the stump<input name="stump" type="number" required min="1" max="100000" inputmode="numeric"></label>
+      <label class="field">Hauling the wood<input name="haul" type="number" required min="1" max="100000" inputmode="numeric"></label>
+      <label class="field">Sales tax, in %<input name="tax_percent" type="number" required min="0" max="30" step="any" inputmode="decimal" value="0"></label>
+    </div>
+    <button class="go" id="save-rates">Next: confirm your email</button>
+    <button class="quiet" type="button" id="leave-rates">Back</button>
+  </form>
+
+  <form id="code" hidden>
+    <p class="small">Step 3 of 4</p>
+    <h1>Enter your code</h1>
+    <p id="sent"></p>
+    <label class="field">Code<input name="code" required maxlength="6" autocomplete="one-time-code" autocapitalize="characters"></label>
+    <button class="go">Confirm</button>
+    <button class="quiet" type="button" id="change">Change my details</button>
+  </form>
+
+  <section id="pay" hidden>
+    <p class="small" id="pay-step">Step 4 of 4</p>
+    <h1 id="price"></h1>
+    <p id="offer"></p>
+    <p class="white">This is a test. There is no card, and no real money is taken.</p>
+    <button class="go" id="pay-now"></button>
+    <a class="quiet" href="owner.html">Not now</a>
+  </section>
+
+  <section id="done" hidden>
+    <h1>You’re open</h1>
+    <p>Send this link to your customers, or put it on your website:</p>
+    <p class="white" id="link"></p>
+    <button class="go" id="copy">Copy the link</button>
+    <p class="small" id="until"></p>
+    <a class="quiet" href="owner.html">Go to my jobs</a>
+  </section>
+  <p id="problem" role="alert" hidden></p>
+</div>
+</main>
+<script src="signup.js"></script>
+</body>
+</html>

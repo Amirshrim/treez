@@ -78,7 +78,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 **$30 a month for the owner, free for his customer** *(assumption)*. Neither owner was asked what a saved drive is worth. T1 won't pay "100 a month for another app" (08:23). T2's "couple hundred a month" was for stopping bad removals (07:55).
 
-**The first ten** *(assumption)*. We add each company ourselves, because the price depends on its own rates. Self sign-up comes later, once companies pay. We start with the two owners from the calls. T2's condition: "show me it working on our jobs first" (07:55). So for a month the owner sends each new removal to the page and still drives out before he approves. We compare the film and its price with what he finds, then ask for an introduction to the next owner.
+**The first ten** *(assumption)*. A company signs up by itself with its own rates, pays, and gets its link. For now the payment is a test without real money. We start with the two owners from the calls. T2's condition: "show me it working on our jobs first" (07:55). So for a month the owner sends each new removal to the page and still drives out before he approves. We compare the film and its price with what he finds, then ask for an introduction to the next owner.
 
 ## 6. How we would know it works
 

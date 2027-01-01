@@ -10,6 +10,7 @@ import mail
 import storage
 from height import Reading, height_detail, measure
 from login import logins
+from payment import status
 from pdf import draw_quote
 from price import price_options, questions_for, wires_are_cleared
 from questions import FACTORS, keep_valid, warnings
@@ -107,7 +108,7 @@ def try_height(readings: list[Reading], request: Request):
 def all_jobs(request: Request):
     business = logins.owner(request)
     jobs = [view(job, business) for job in storage.sent_requests(business["link"])]
-    return {"owner": business["owner"], "company": business["name"], "link": business["link"], "jobs": jobs, "example": no_key()}
+    return {"owner": business["owner"], "payment": status(business), "jobs": jobs, "example": no_key()}
 
 
 @router.get("/jobs/{number}/video")
