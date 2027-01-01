@@ -62,53 +62,133 @@ def videos():
     return DATA / "videos"
 
 
+# ---------- Companies ----------
+RATES = ("crew_hour", "crane", "stump", "haul")
+
+
+class Taken(Exception):
+    """Another company already has this link or this email."""
+
+
+def _business(row):
+    """A company as the code uses it: its four rates are together, under "rates"."""
+    if row is None:
+        return None
+    business = dict(row)
+    return business | {"rates": {rate: business.pop(rate) for rate in RATES}}
+
+
+def _columns(business):
+    """The other way around."""
+    columns = business | business.get("rates", {})
+    columns.pop("rates", None)
+    return columns | ({"email": columns["email"].strip().lower()} if "email" in columns else {})
+
+
+def find_business(link):
+    with database() as db:
+        return _business(db.execute("SELECT * FROM businesses WHERE link = ?", (link,)).fetchone())
+
+
+def find_business_by_email(email):
+    with database() as db:
+        return _business(db.execute("SELECT * FROM businesses WHERE email = ?", (email.strip().lower(),)).fetchone())
+
+
+def add_business(business):
+    columns = _columns(business)
+    try:
+        with database() as db:
+            db.execute(f"INSERT INTO businesses ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})", tuple(columns.values()))
+    except sqlite3.IntegrityError as error:
+        raise Taken from error
+
+
+def update_business(link, **changes):
+    """Saves the given columns of one company."""
+    columns = _columns(changes)
+    try:
+        with database() as db:
+            db.execute(f"UPDATE businesses SET {', '.join(f'{column} = ?' for column in columns)} WHERE link = ?", (*columns.values(), link))
+    except sqlite3.IntegrityError as error:
+        raise Taken from error
+
+
+# ---------- Customers and their requests ----------
 def find_customer(email):
+    """A customer who already typed an emailed code, so the details are really theirs."""
     with database() as db:
-        return db.execute("SELECT * FROM customers WHERE email = ?", (email.lower(),)).fetchone()
+        return db.execute("SELECT * FROM customers WHERE email = ? AND name != ''", (email.strip().lower(),)).fetchone()
 
 
-def add_customer(email, name, phone, address):
-    """Adds a new customer. One we already know stays as it is, because this comes before the emailed code."""
+def add_request(email, details, business, visit=False):
+    """Opens a quote request at one company. "details" are the customer's name, phone and address. Returns the request."""
     with database() as db:
-        db.execute(
-            "INSERT INTO customers (email, name, phone, address) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING",
-            (email.lower(), name, phone, address),
-        )
+        db.execute("INSERT INTO customers (email, name, phone, address) VALUES (?, '', '', '') ON CONFLICT (email) DO NOTHING", (email.lower(),))
+        number = db.execute(
+            """INSERT INTO requests (customer_id, name, phone, address, created_at, business, code, visit, quote_number)
+            SELECT id, ?, ?, ?, ?, ?, ?, ?, (SELECT coalesce(max(quote_number), 0) + 1 FROM requests WHERE business = ?)
+            FROM customers WHERE email = ? RETURNING id""",
+            (details["name"], details["phone"], details["address"], time.time(), business, new_code(), visit, business, email.lower()),
+        ).fetchone()["id"]
+    return load_request(number)
 
 
-def add_request(email, business, visit=False):
-    """Opens a quote request of a known customer. Returns its code."""
-    code = new_code()
-    customer = find_customer(email)["id"]
+def keep_details(job):
+    """The customer typed the emailed code, so the email is theirs. The first time, their details are kept for the next request."""
     with database() as db:
-        db.execute(
-            "INSERT INTO requests (customer_id, created_at, business, code, visit) VALUES (?, ?, ?, ?, ?)",
-            (customer, time.time(), business, code, visit),
-        )
-    return code
+        details = (job["name"], job["phone"], job["address"], job["customer_id"])
+        db.execute("UPDATE customers SET name = ?, phone = ?, address = ? WHERE id = ? AND name = ''", details)
 
 
 def _read(row):
     return dict(row) | {"found": json.loads(row["found"]), "answers": json.loads(row["answers"])} if row else None
 
 
-WITH_CUSTOMER = "SELECT requests.*, name, email, phone, address FROM requests JOIN customers ON customers.id = customer_id"
+WITH_EMAIL = "SELECT requests.*, email FROM requests JOIN customers ON customers.id = customer_id"
 
 
 def request_by_code(code):
+    """A visit has no code to type: the company filmed it."""
     with database() as db:
-        return _read(db.execute(f"{WITH_CUSTOMER} WHERE code = ? AND created_at > ?", (code, time.time() - CODE_DAYS * DAY)).fetchone())
+        fresh = time.time() - CODE_DAYS * DAY
+        return _read(db.execute(f"{WITH_EMAIL} WHERE code = ? AND created_at > ? AND visit = 0", (code, fresh)).fetchone())
 
 
 def load_request(number):
+    """For the customer who is filming it, and for our own use. A company goes through sent_request."""
     with database() as db:
-        return _read(db.execute(f"{WITH_CUSTOMER} WHERE requests.id = ?", (number,)).fetchone())
+        return _read(db.execute(f"{WITH_EMAIL} WHERE requests.id = ?", (number,)).fetchone())
+
+
+SENT_TO = f"{WITH_EMAIL} WHERE business = ? AND sent_at IS NOT NULL"  # all that a company may see
+
+
+def sent_request(number, business):
+    with database() as db:
+        return _read(db.execute(f"{SENT_TO} AND requests.id = ?", (business, number)).fetchone())
 
 
 def sent_requests(business):
     """What the owner of one company sees, newest first."""
     with database() as db:
-        return [_read(row) for row in db.execute(f"{WITH_CUSTOMER} WHERE business = ? AND sent_at IS NOT NULL ORDER BY sent_at DESC", (business,))]
+        return [_read(row) for row in db.execute(f"{SENT_TO} ORDER BY sent_at DESC", (business,))]
+
+
+def requests_of(customer):
+    """What one customer sees: everything sent, to any company, and films that can still be made. Newest first."""
+    with database() as db:
+        fresh = time.time() - CODE_DAYS * DAY
+        rows = db.execute(
+            f"{WITH_EMAIL} WHERE customer_id = ? AND (sent_at IS NOT NULL OR created_at > ?) ORDER BY created_at DESC", (customer, fresh)
+        )
+        return [_read(row) for row in rows]
+
+
+def keep_quote(number, price, pdf):
+    """Saves the approved quote. Returns False if there already is one, so two quick taps can't send two emails."""
+    with database() as db:
+        return db.execute("UPDATE requests SET price = ?, pdf = ? WHERE id = ? AND price IS NULL", (price, pdf, number)).rowcount == 1
 
 
 def update_request(number, **changes):

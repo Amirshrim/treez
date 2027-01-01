@@ -11,6 +11,13 @@ def is_real():
     return bool(os.environ.get("MAIL_USER") and os.environ.get("MAIL_PASSWORD"))
 
 
+def send_code(recipient, subject, text, code):
+    """A login code. Without a mail account it is printed, and never shown on the page: it opens people's films and quotes."""
+    send(recipient, subject, text)
+    if not is_real():
+        print(f"Code for {recipient}: {code}", flush=True)
+
+
 def send(recipient, subject, body, pdf=None):
     """Returns True if the email really went out. MAIL_USER is a Gmail address and MAIL_PASSWORD its app password."""
     delivered = False

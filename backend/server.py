@@ -14,13 +14,14 @@ from openai import OpenAIError
 from pydantic import BaseModel, Field
 
 import mail
+import my_requests
 import owner
 import storage
 import visit
-from businesses import BUSINESSES, FIRST
+from businesses import FIRST, add_example_businesses
 from call import Call
 from checklist import ITEMS, answers_of, score_of
-from customers import User, add_if_new
+from customers import User, details_of
 from height import Reading, height_detail, may_measure, measure
 from login import logins
 from price import price_range
@@ -50,18 +51,26 @@ class Measurement(BaseModel):
 
 
 storage.prepare()
+add_example_businesses()
 add_sample_jobs()
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(owner.router)
 app.include_router(visit.router)
+app.include_router(my_requests.router)
+
+
+def find_business(link):
+    business = storage.find_business(link)
+    if business is None:
+        raise HTTPException(404, "We don't know this company.")
+    return business
 
 
 @app.get("/company")
 def company(link: str = FIRST):
     """Whose landing page this is."""
-    if link not in BUSINESSES:
-        raise HTTPException(404, "We don't know this company.")
-    return {key: BUSINESSES[link][key] for key in ("link", "owner", "name", "phone")}
+    business = find_business(link)
+    return {key: business[key] for key in ("link", "owner", "name", "phone")}
 
 
 @app.post("/user")
@@ -72,15 +81,13 @@ def user(body: User):
 
 @app.post("/requests")
 def request_quote(body: QuoteRequest, request: Request):
-    """Opens a guided film for a customer, and emails the code that starts it. A new email also becomes a new user."""
-    if body.business not in BUSINESSES:
-        raise HTTPException(404, "We don't know this company.")
-    business = BUSINESSES[body.business]
-    add_if_new(body)
+    """Opens a guided film for a customer, and emails the code that starts it. The code also makes a new email a new user."""
+    business = find_business(body.business)
+    details = details_of(body)
     if Counters.requests >= MAX_REQUESTS:
         raise HTTPException(429, f"Too many requests. Please call {business['phone']}.")
     Counters.requests += 1
-    code = storage.add_request(body.email, body.business)
+    code = storage.add_request(body.email, details, business["link"])["code"]
     # The code comes after #, so the browser never sends it in an address
     text = f"Your code for {business['name']} is {code}. It works for {storage.CODE_DAYS} days.\n"
     text += f"To film on another phone, open {request.base_url}film.html#{code}"
@@ -138,7 +145,7 @@ def save_height(body: Measurement, request: Request):
     found = job["found"] | {"size": height_detail(*result, picture)}
     score = int(score_of(found) + 0.5)
     storage.update_request(job["id"], found=found, answers=answers_of(found), score=score)
-    return {"found": found["size"], "score": score, "range": price_range(found, BUSINESSES[job["business"]]["rates"])}
+    return {"found": found["size"], "score": score, "range": price_range(found, find_business(job["business"])["rates"])}
 
 
 @app.post("/send")
@@ -180,7 +187,7 @@ async def call(phone: WebSocket):
     Counters.calls += 1
     try:
         start = await phone.receive_json()
-        talk = (SavedCall if no_key() else Call)(start.get("language"), phone.send_json, BUSINESSES[job["business"]])
+        talk = (SavedCall if no_key() else Call)(start.get("language"), phone.send_json, find_business(job["business"]))
         running = asyncio.create_task(talk.run(start["offer"]))
         listening = asyncio.create_task(listen(phone, talk))
         await asyncio.wait([running, listening], return_when=asyncio.FIRST_COMPLETED)

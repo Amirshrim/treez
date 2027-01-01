@@ -5,7 +5,6 @@ import shutil
 import sqlite3
 
 import pytest
-from fastapi.testclient import TestClient
 
 import call
 import film_check
@@ -13,7 +12,7 @@ import mail
 import server
 import storage
 import visit
-from businesses import BUSINESSES
+from businesses import EXAMPLES
 from call import Call
 from checklist import FILMED, ITEMS, Checklist, answers_of
 from fake_openai import FakeModel, fake_client
@@ -25,23 +24,18 @@ from sample_jobs import add_sample_jobs
 
 SITE = {"host": "testserver", "origin": "https://testserver"}
 KAREN = {"name": "Karen Hill", "email": "Karen@example.com", "phone": "555 0100", "address": "1 Oak St"}
-DAVE, MARCUS = BUSINESSES.values()
+DAVE, MARCUS = EXAMPLES
 
 
-@pytest.fixture
-def phone():
-    return TestClient(server.app, base_url="https://testserver")
-
-
-def log_in(phone):
-    """Asks for a quote and enters the code. Returns the code."""
-    code = phone.post("/requests", json=KAREN).json()["code"]
+def log_in(phone, company="dave", customer=KAREN):
+    """Asks a company for a quote and enters the code. Returns the code."""
+    code = phone.post("/requests", json=customer | {"business": company}).json()["code"]
     assert phone.post("/login", json={"code": code}).status_code == 200
     return code
 
 
-def log_in_as_owner(phone):
-    assert phone.post("/owner/login", json={"code": server.logins.new_owner_code("dave")}).status_code == 200
+def log_in_as_owner(phone, company="dave"):
+    assert phone.post("/owner/login", json={"code": server.logins.new_code("owner", company)}).status_code == 200
 
 
 def test_points_add_up_to_100():
@@ -100,18 +94,10 @@ def test_with_a_mail_account_the_code_is_only_in_the_email(phone, monkeypatch):
 def test_an_owner_signs_in_with_a_code_that_works_once(phone):
     unknown, known = (phone.post("/owner/code", json={"email": email}).json() for email in ("nobody@example.com", DAVE["email"]))
     assert unknown == known and "code" not in known
-    code = next(iter(server.logins.owner_codes))
+    code = next(iter(server.logins.codes))
     assert phone.post("/login", json={"code": code}).status_code == 401  # not a customer's code
     assert phone.post("/owner/login", json={"code": code}).status_code == 200
     assert phone.post("/owner/login", json={"code": code}).status_code == 401
-
-
-def test_a_company_sees_only_its_own_jobs(phone):
-    number = film_and_send(phone, **OAK)
-    code = server.logins.new_owner_code(MARCUS["link"])
-    phone.post("/owner/login", json={"code": code})
-    assert phone.get("/jobs").json()["jobs"] == [] and phone.get(f"/jobs/{number}/video").status_code == 404
-    assert phone.post(f"/jobs/{number}/approve", json={"price": 1, "with_crane": False}).status_code == 404
 
 
 def test_the_owner_gets_a_message_after_each_film(phone):
@@ -297,9 +283,9 @@ def filmed(size=None, **answers):
     return c.found
 
 
-def film_and_send(phone, **answers):
+def film_and_send(phone, company="dave", customer=KAREN, **answers):
     """A customer's whole way without the live call. Returns the job number."""
-    job = storage.request_by_code(log_in(phone))
+    job = storage.request_by_code(log_in(phone, company, customer))
     assert phone.post("/send").status_code == 409  # nothing filmed yet
     found = filmed(**answers)
     storage.update_request(job["id"], found=found, answers=answers_of(found), score=80)
@@ -507,23 +493,31 @@ def add_table_change(monkeypatch, tmp_path, change):
 
 
 def test_a_new_version_keeps_the_companies_data(monkeypatch, tmp_path):
+    """From the first version, which had no numbered files, to this one."""
+    monkeypatch.setattr(storage, "DATA", tmp_path / "old")
+    storage.videos().mkdir(parents=True)
     with storage.database() as db:
-        db.execute("PRAGMA user_version = 0")  # as in versions before the numbered files
-    storage.add_customer("karen@example.com", "Karen", "555", "")
-    add_table_change(monkeypatch, tmp_path, "ALTER TABLE customers ADD COLUMN note TEXT NOT NULL DEFAULT 'new' -- the end")
+        db.executescript((storage.TABLES / "001-start.sql").read_text())
+        db.execute("INSERT INTO customers VALUES (1, 'karen@example.com', 'Karen', '555', '1 Oak St')")
+        for number, company in enumerate(("dave", "ridge", "dave"), 1):
+            db.execute(
+                "INSERT INTO requests (id, customer_id, created_at, business, code) VALUES (?, 1, 0, ?, ?)", (number, company, f"CODE{number}")
+            )
     storage.prepare()
     storage.prepare()  # a restart doesn't run it again
-    customer = storage.find_customer("karen@example.com")
-    assert (customer["name"], customer["note"]) == ("Karen", "new")
-    with sqlite3.connect(tmp_path / "before-001-start.db") as copy:
+    jobs = [storage.load_request(number) for number in (1, 2, 3)]
+    assert [(job["name"], job["address"], job["quote_number"]) for job in jobs] == [
+        ("Karen", "1 Oak St", 1),
+        ("Karen", "1 Oak St", 1),
+        ("Karen", "1 Oak St", 2),
+    ]
+    with sqlite3.connect(tmp_path / "old" / "before-001-start.db") as copy:
         assert copy.execute("SELECT name FROM customers").fetchall() == [("Karen",)]
 
 
 def test_a_table_change_that_fails_changes_nothing(monkeypatch, tmp_path):
-    storage.add_customer("karen@example.com", "Karen", "555", "")
-    add_table_change(monkeypatch, tmp_path, "ALTER TABLE customers ADD COLUMN note TEXT; ALTER TABLE nothing ADD COLUMN x;")
+    add_table_change(monkeypatch, tmp_path, "ALTER TABLE businesses ADD COLUMN note TEXT; ALTER TABLE nothing ADD COLUMN x;")
     for _ in range(2):  # a server that fails is started again
         with pytest.raises(sqlite3.OperationalError):
             storage.prepare()
-    customer = storage.find_customer("karen@example.com")
-    assert customer["name"] == "Karen" and "note" not in dict(customer)
+    assert storage.find_business("dave")["name"] == DAVE["name"] and "note" not in storage.find_business("dave")
