@@ -192,7 +192,7 @@ async def call(phone: WebSocket):
     elif job["id"] in filming:
         problem = "This film is being made on another phone right now."
     else:
-        problem = None if no_key() else ai_problem(job["business"])
+        problem = None if no_key() else ai_problem(job)
     if job is None or problem:
         await phone.send_json({"problem": problem})
         await phone.close()
@@ -225,10 +225,10 @@ async def call(phone: WebSocket):
         filming.remove(job["id"])
 
 
-def ai_problem(company) -> str | None:
+def ai_problem(job) -> str | None:
     """Counts one call, or returns why there are no more today."""
     try:
-        limits.count_ai(company)
+        limits.count_ai(job["business"], job["id"])
         return None
     except HTTPException as refused:
         return refused.detail

@@ -220,7 +220,7 @@ def test_login(phone):
 
 def test_too_many_wrong_codes_stop_only_that_visitor(phone):
     code = log_in(phone)
-    for _ in range(10):
+    for _ in range(15):
         phone.post("/login", json={"code": "WRONG1"})
     assert phone.post("/login", json={"code": code}).status_code == 429
     other = TestClient(server.app, base_url="https://testserver", client=("10.0.0.2", 50000))
@@ -228,15 +228,21 @@ def test_too_many_wrong_codes_stop_only_that_visitor(phone):
 
 
 def test_nobody_can_flood_an_inbox(phone):
-    answers = [phone.post("/owner/code", json={"email": DAVE["email"]}).status_code for _ in range(21)]
-    assert answers == [200] * 20 + [429]
+    answers = [phone.post("/owner/code", json={"email": DAVE["email"]}).status_code for _ in range(16)]
+    assert answers == [200] * 15 + [429]
 
 
 def test_one_company_cannot_use_up_the_ai_of_the_others(monkeypatch):
     monkeypatch.setitem(limits.LIMITS, "company's AI", (1, limits.DAY))
     monkeypatch.setitem(limits.LIMITS, "all AI", (2, limits.DAY))
-    assert server.ai_problem("dave") is None and "This company" in server.ai_problem("dave")
-    assert server.ai_problem("ridge") is None and "The AI" in server.ai_problem("third")
+    dave, other, ridge, third = ({"id": number, "business": link} for number, link in enumerate(("dave", "dave", "ridge", "third")))
+    assert server.ai_problem(dave) is None and "This company" in server.ai_problem(other)
+    assert server.ai_problem(ridge) is None and "The AI" in server.ai_problem(third)
+
+
+def test_one_film_cannot_use_up_the_ai_of_its_company():
+    answers = [server.ai_problem({"id": 1, "business": "dave"}) for _ in range(5)]
+    assert answers[:4] == [None] * 4 and "This film" in answers[4]
 
 
 def test_a_restart_logs_nobody_out(phone):

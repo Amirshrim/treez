@@ -70,7 +70,7 @@ def check_film(number: int, body: Pictures, request: Request):
     if no_key():
         keep_sample_film(number)
     else:
-        limits.count_ai(business["link"])
+        limits.count_ai(business["link"], number)
     pictures = [one for one in body.pictures if one.picture.startswith(PICTURE_START) and len(one.picture) <= MAX_PICTURE]
     try:
         words = listen(job["video"], (storage.videos() / job["video"]).read_bytes()) if job["video"] else ""
@@ -87,7 +87,7 @@ def check_film(number: int, body: Pictures, request: Request):
 async def voice(number: int, request: Request):
     """A voice recording instead of the film, as in Second Look."""
     job, business = open_visit(number, request)
-    limits.count_ai(business["link"])
+    limits.count_ai(business["link"], number)
     recording = b""
     async for part in request.stream():
         recording += part

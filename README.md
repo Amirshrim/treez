@@ -53,7 +53,7 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 - **Failures.** Starting a call is tried twice more. If a call breaks, the film and the answers so far are kept and can still be sent. If the agent can't check a visit's film, the salesperson records by voice, or answers on the page. A visit shows no price until every question is answered.
 - **Getting worse.** We keep the AI's answer next to Dave's, so the share he corrects would show it. Nothing counts that yet.
 
-**Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. The AI stops at 10 uses a day for one company and 20 for all, about $4.40; `AI_USES_A_DAY` changes that. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
+**Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. The AI stops at 4 uses a day for one film, 10 for one company and 20 for all, about $4.40; `AI_USES_A_DAY` changes that. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
 
 **Many companies at once:** tried with 1,000 companies and 40,000 films on a 4-core computer. With 110 people on the site, a page or a list usually opened within 20 ms, so one server with SQLite is enough. A real launch still needs a large disk for the films and a mail service instead of Gmail.
 
