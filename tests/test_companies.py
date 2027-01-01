@@ -11,7 +11,8 @@ import mail
 import server
 import storage
 from businesses import EXAMPLES
-from test_backend import KAREN, OAK, film_and_send, log_in, log_in_as_owner
+from price import price_range
+from test_backend import KAREN, OAK, SITE, film_and_send, filmed, log_in, log_in_as_owner
 
 EMILY = {"name": "Emily Carter", "email": "emily@example.com", "phone": "555 0148", "address": "12 Maple St"}
 READY = OAK | {"wires": "Near or touching"}
@@ -166,9 +167,63 @@ def test_details_count_only_after_the_emailed_code():
     assert storage.find_customer(KAREN["email"])["name"] == "Karen Hill"
 
 
-def test_quote_numbers_start_at_1_in_each_company():
-    numbers = [film_and_send(browser(), company, **READY) for company in ("dave", "dave", "ridge")]
-    assert [storage.load_request(number)["quote_number"] for number in numbers] == [1, 2, 1]
+def test_quote_numbers_start_at_1_in_each_company(monkeypatch):
+    printed = []
+    draw = server.owner.draw_quote
+    monkeypatch.setattr(server.owner, "draw_quote", lambda business, number, *rest: printed.append(number) or draw(business, number, *rest))
+    for company in ("dave", "dave", "ridge"):
+        number = film_and_send(browser(), company, **READY)
+        assert approve(owner(company), number).status_code == 200
+    assert printed == ["1", "2", "1"]
+
+
+def test_many_requests_at_once_stay_apart():
+    """Two companies, twelve phones at the same moment: nothing is lost and no quote number comes twice."""
+
+    def ask(company, one):
+        person = {"name": f"{company} {one}", "phone": "1", "address": ""}
+        storage.add_request(f"{company}{one}@example.com", person, company)
+
+    phones = [threading.Thread(target=ask, args=(company, one)) for one in range(6) for company in ("dave", "ridge")]
+    for phone in phones:
+        phone.start()
+    for phone in phones:
+        phone.join()
+    for company in ("dave", "ridge"):
+        with storage.database() as db:
+            rows = db.execute("SELECT name, quote_number FROM requests WHERE business = ? ORDER BY quote_number", (company,)).fetchall()
+        assert [row["quote_number"] for row in rows] == [1, 2, 3, 4, 5, 6] and all(row["name"].startswith(company) for row in rows)
+
+
+def test_the_customers_range_uses_the_rates_of_the_company_she_asked():
+    phone = browser()
+    job = storage.request_by_code(log_in(phone, "ridge"))
+    found = filmed(**{name: answer for name, answer in READY.items() if name != "size"} | {"wires": "None", "trunk": "None seen"})
+    storage.update_request(job["id"], found=found)
+    answer = phone.post("/height", json={"readings": [{"steps": 20, "base": -6, "top": 45}] * 2}).json()
+    rates = [business["rates"] for business in EXAMPLES]
+    found = storage.load_request(job["id"])["found"]
+    assert answer["range"] == price_range(found, rates[1]) != price_range(found, rates[0])
+
+
+def test_the_live_guide_works_for_the_company_she_asked(monkeypatch):
+    phone, guides = browser(), []
+
+    def guide(_, to_phone, business):
+        guides.append(business["link"])
+        raise RuntimeError("enough")
+
+    monkeypatch.setattr(server, "Call", guide)
+    log_in(phone, "ridge")
+    with phone.websocket_connect("wss://testserver/call", headers=SITE) as line:
+        line.send_json({"offer": "v=0"})
+        line.close()
+    assert guides == ["ridge"]
+
+
+def test_nobody_can_film_over_a_companys_visit():
+    number = owner("ridge").post("/visits", json=KAREN).json()["number"]
+    assert browser().post("/login", json={"code": storage.load_request(number)["code"]}).status_code == 401
 
 
 def test_two_quick_taps_send_one_quote(monkeypatch):

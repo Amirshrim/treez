@@ -38,7 +38,7 @@ function drawFilm(job, card) {
 function drawSignIn() {
   signIn($('page'), 'owner', {
     title: 'Your films are waiting', text: 'For tree companies that use treez. We email you a code.', field: 'Your business email',
-    who: 'a company here', other: { text: 'I need a quote for my tree', href: './' },
+    who: 'a company here', links: [['New here? Add your company', 'signup.html'], ['I need a quote for my tree', './']],
   }, open);
 }
 

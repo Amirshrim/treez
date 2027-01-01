@@ -37,7 +37,7 @@ async function open() {
   if (reply?.ok) { draw(await reply.json()); return; }
   signIn(page, 'my', {
     title: 'See my requests', text: 'Every quote you asked for, from any tree company. We email you a code.', field: 'Your email',
-    who: 'a customer here', other: { text: 'Back', href: './' },
+    who: 'a customer here', links: [['Back', sessionStorage.getItem('company') ? `./?company=${sessionStorage.getItem('company')}` : './']],
   }, open);
 }
 open();

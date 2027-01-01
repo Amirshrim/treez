@@ -1,6 +1,6 @@
 // The sign-in form of the owner's page and of the customer's list: an email, then the code that came to it.
 // at: "owner" or "my", the start of the backend's addresses. done() runs after a good code
-function signIn(page, at, { title, text, field, who, other }, done) {
+function signIn(page, at, { title, text, field, who, links }, done) {
   const make = (tag, content, parent, more = {}) => {
     const el = Object.assign(document.createElement(tag), more);
     if (content) el.textContent = content;
@@ -13,7 +13,7 @@ function signIn(page, at, { title, text, field, who, other }, done) {
   const label = make('label', field, form, { className: 'field' });
   const input = make('input', '', label, { type: 'email', required: true, autocomplete: 'email' });
   const go = make('button', 'Send me a code', form, { className: 'go' });
-  make('a', other.text, form, { className: 'quiet', href: other.href });
+  for (const [words, href] of links) make('a', words, form, { className: 'quiet', href });
   let waiting = false; // true once the code is on its way
   form.onsubmit = async (e) => {
     e.preventDefault();

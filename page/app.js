@@ -220,6 +220,7 @@ if (yard) {
 setInterval(() => { const s = Math.floor((performance.now() - clockStart) / 1000); if (call) $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
 
 drawCode(); drawLanguage(); show('code');
+if (sessionStorage.getItem('company')) $('back').href = `./?company=${sessionStorage.getItem('company')}`;
 const demoCode = sessionStorage.getItem('demo-code'); // only without a mail account
 if (location.hash) openPrivateLink();
 else if (demoCode) { sessionStorage.removeItem('demo-code'); $('mailcode').textContent = demoCode; $('mail').hidden = false; }

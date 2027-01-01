@@ -56,6 +56,7 @@ async function open() {
   const link = new URLSearchParams(location.search).get('company');
   company = await ask('company' + (link ? `?link=${encodeURIComponent(link)}` : ''));
   if (!company) return;
+  sessionStorage.setItem('company', company.link); // so that "Back" on the next pages returns here
   $('company').textContent = company.name;
   document.querySelectorAll('[data-owner]').forEach((el) => (el.textContent = company.owner));
   $('phone').textContent = `Call ${company.owner}: ${company.phone}`;
