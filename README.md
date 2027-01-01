@@ -36,7 +36,7 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 | `backend/film_check.py` | The agent that fills the table from a plain film or a voice recording |
 | `backend/checklist.py`, `height.py` | What to collect, and the score; the height from steps and angles |
 | `backend/decision_table.json`, `questions.py`, `price.py` | The pricing table, its warnings, the price and the range |
-| `backend/signup.py`, `payment.py` | A new company signs up at `/signup.html`, and pays in a test without money |
+| `backend/signup.py`, `payment.py` | A new company signs up at `/signup.html`, free for 30 days, and then pays in a test without money |
 | `backend/quote.py`, `pdf.py`, `mail.py`, `businesses.json` | The quote, the emails, and each company's details and rates |
 | `backend/storage.py`, `tables/`, `uploads.py`, `sample_jobs.py` | Saves and loads in SQLite; the tables, and every change to them; films from the phone; the sample jobs |
 | `page/` | The pages of both sides; `yard.js` draws the tree with [three.js](https://threejs.org); photos: `photos/CREDITS.md` |

@@ -1,4 +1,4 @@
-"""A tree company signs up by itself, pays in test mode, and gets its first customer."""
+"""A tree company signs up by itself, gets its first customer, and pays in test mode after the free month."""
 
 import time
 
@@ -9,7 +9,7 @@ import mail
 import server
 import signup
 import storage
-from payment import PAID_DAYS
+from payment import FREE_DAYS, PAID_DAYS, PRICE
 from test_backend import KAREN, OAK, film_and_send
 
 NEW = {
@@ -33,14 +33,18 @@ def days_left():
     return round((storage.find_business(LINK)["paid_until"] - time.time()) / storage.DAY)
 
 
+def let_it_end():
+    storage.update_business(LINK, paid_until=time.time() - 1)
+
+
 def customer():
     return TestClient(server.app, base_url="https://testserver")
 
 
 def test_from_sign_up_to_the_first_film(phone):
     payment = sign_up(phone)
-    assert payment["link"] == LINK and not payment["open"] and payment["price"] == 30
-    assert phone.post("/payment").json()["open"] and days_left() == PAID_DAYS
+    assert payment["link"] == LINK and payment["open"] and days_left() == FREE_DAYS
+    assert phone.get("/signup").json() == {"free_days": FREE_DAYS, "price": PRICE, "days": PAID_DAYS}
     film_and_send(customer(), LINK, **OAK, wires="Near or touching")
     jobs = phone.get("/jobs").json()["jobs"]
     assert [job["name"] for job in jobs] == ["Karen Hill"] and jobs[0]["options"][0]["price"] == 18 * 200 + 100 + 50
@@ -62,8 +66,9 @@ def test_a_sign_up_code_works_once_and_for_ten_minutes(phone, monkeypatch):
     assert phone.post("/signup/confirm", json={"code": second}).status_code == 401
 
 
-def test_without_paying_no_new_films_come_in(phone):
+def test_after_the_free_month_no_new_films_come_in(phone):
     sign_up(phone)
+    let_it_end()
     assert phone.get(f"/company?link={LINK}").json()["open"] is False
     answer = phone.post("/requests", json=KAREN | {"business": LINK})
     assert answer.status_code == 403 and NEW["phone"] in answer.json()["detail"]
@@ -73,11 +78,10 @@ def test_without_paying_no_new_films_come_in(phone):
 
 def test_when_the_days_end_the_old_jobs_stay(phone):
     sign_up(phone)
-    phone.post("/payment")
     karen = customer()
     film_and_send(karen, LINK, **OAK)
     code = karen.post("/requests", json=KAREN | {"business": LINK}).json()["code"]
-    storage.update_business(LINK, paid_until=time.time() - 1)
+    let_it_end()
     assert karen.post("/requests", json=KAREN | {"business": LINK}).status_code == 403
     assert karen.post("/login", json={"code": code}).status_code == 200  # a film that was already promised
     answer = phone.get("/jobs").json()
@@ -87,6 +91,7 @@ def test_when_the_days_end_the_old_jobs_stay(phone):
 
 def test_a_double_tap_pays_once_and_paying_early_keeps_the_days(phone):
     sign_up(phone)
+    let_it_end()
     assert [phone.post("/payment").status_code for _ in range(2)] == [200, 409] and days_left() == PAID_DAYS
     storage.update_business(LINK, paid_until=time.time() + 5 * storage.DAY)
     phone.post("/payment")
@@ -114,6 +119,14 @@ def test_two_sign_ups_with_one_email_make_one_company(phone):
     assert [phone.post("/signup/confirm", json={"code": code}).status_code for code in codes] == [200, 409]
 
 
+def test_signing_up_again_gives_no_second_free_month(phone, capsys):
+    sign_up(phone)
+    let_it_end()
+    phone.post("/signup", json=NEW | {"name": "Another name", "email": "NORA@example.com"})
+    payment = phone.post("/signup/confirm", json={"code": capsys.readouterr().out.split()[-1]}).json()
+    assert payment["link"] == LINK and not payment["open"] and payment["can_pay"]
+
+
 @pytest.mark.parametrize(
     "name, link", [("Dave", "dave-2"), ("Nóra's Trees!", "noras-trees"), ("עצי השרון", "company"), ("../<b>", "b"), ("Ridge  \n Tree", "ridge-tree")]
 )
@@ -139,10 +152,10 @@ def test_wrong_details_are_refused(phone, wrong):
 
 def test_new_rates_change_only_my_company(phone):
     sign_up(phone)
-    dave = storage.find_business("dave")
+    dave, paid_until = storage.find_business("dave"), phone.get("/payment").json()["paid_until"]
     new = {"rates": NEW["rates"] | {"crew_hour": 300}, "tax_percent": 0}
     assert phone.post("/rates", json=new | {"link": "dave", "paid_until": 9e9}).status_code == 200  # only the rates are read
-    assert phone.get("/rates").json() == new and not phone.get("/payment").json()["open"]
+    assert phone.get("/rates").json() == new and phone.get("/payment").json()["paid_until"] == paid_until
     assert storage.find_business("dave") == dave
 
 
