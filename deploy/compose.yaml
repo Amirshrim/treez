@@ -1,5 +1,5 @@
 # What runs in production. Start or update it from this folder with: docker compose up --detach --wait
-# Settings that come from outside: VERSION (such as v7), DOMAIN, OPENAI_API_KEY, OWNER_EMAIL, and MAIL_USER with MAIL_PASSWORD.
+# Settings that come from outside: VERSION (such as v7), DOMAIN, OPENAI_API_KEY, AI_USES_A_DAY, OWNER_EMAIL, and MAIL_USER with MAIL_PASSWORD.
 # Without a key the filming call plays a saved one, and without a mail account emails are only saved.
 # HTTPS_PORT is only for a machine where the usual port, 443, is taken.
 # An owner signs in with a code by email. Without a mail account the code is only in the log: docker compose logs app
@@ -23,6 +23,7 @@ services:
     network_mode: service:https
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_USES_A_DAY: ${AI_USES_A_DAY:-}  # the limit on what the AI can cost, see limits.py
       OWNER_EMAIL: ${OWNER_EMAIL:-}  # gets the first company's emails
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}

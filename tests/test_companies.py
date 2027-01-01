@@ -11,7 +11,7 @@ import mail
 import server
 import storage
 from businesses import EXAMPLES
-from test_backend import KAREN, OAK, film_and_send, log_in, log_in_as_owner
+from test_backend import KAREN, OAK, film_and_send, last_code, log_in, log_in_as_owner
 
 EMILY = {"name": "Emily Carter", "email": "emily@example.com", "phone": "555 0148", "address": "12 Maple St"}
 READY = OAK | {"wires": "Near or touching"}
@@ -40,7 +40,7 @@ def customer(email):
     """Someone who signed in to see all their requests."""
     phone = browser()
     phone.post("/my/code", json={"email": email})
-    code = next(reversed(server.logins.codes))
+    code = last_code()
     assert phone.post("/my/login", json={"code": code}).status_code == 200
     return phone
 

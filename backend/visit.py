@@ -10,24 +10,20 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+import limits
+import logins
 import storage
 from customers import User, typed_details
 from film_check import MAX_AUDIO, CheckFailed, Picture, check, listen
-from login import logins
 from owner import sent_job, view
 from saved_call import keep_sample_film, no_key
 from uploads import MAX_PICTURE, PICTURE_START, receive_video
 
-MAX_CHECKS = 20  # in one run of the backend, so an open address can't spend much
 router = APIRouter()
 
 
 class Pictures(BaseModel):
     pictures: list[Picture] = Field(max_length=45)
-
-
-class Counters:
-    checks = 0
 
 
 @router.post("/visits")
@@ -51,12 +47,6 @@ def open_visit(number: int, request: Request):
     return job, business
 
 
-def count_check():
-    if Counters.checks >= MAX_CHECKS:
-        raise HTTPException(429, "This demo has used all its checks. Please answer on the page.")
-    Counters.checks += 1
-
-
 def save(job, business, found):
     """Fills what is still open. An answer that was already given on the page stays."""
     given = {name: answer for name, answer in job["answers"].items() if answer != "Not sure"}
@@ -75,9 +65,10 @@ async def film(number: int, request: Request):
 def check_film(number: int, body: Pictures, request: Request):
     """The agent looks at the pictures and listens to the film."""
     job, business = open_visit(number, request)
-    count_check()
     if no_key():
         keep_sample_film(number)
+    else:
+        limits.count_ai(business["link"])
     pictures = [one for one in body.pictures if one.picture.startswith(PICTURE_START) and len(one.picture) <= MAX_PICTURE]
     try:
         words = listen(job["video"], (storage.videos() / job["video"]).read_bytes()) if job["video"] else ""
@@ -94,7 +85,7 @@ def check_film(number: int, body: Pictures, request: Request):
 async def voice(number: int, request: Request):
     """A voice recording instead of the film, as in Second Look."""
     job, business = open_visit(number, request)
-    count_check()
+    limits.count_ai(business["link"])
     recording = b""
     async for part in request.stream():
         recording += part
