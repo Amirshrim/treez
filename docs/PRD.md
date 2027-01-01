@@ -60,7 +60,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 4. A second model picks one answer from the table for each item, and code refuses anything that isn't listed. An unsure answer gives half the points and is saved as "Not sure".
 5. If something isn't shown within 20 seconds, the guide moves on, tries once more later, then leaves it open. It also asks about the stump and the wood. The app says how much it has, such as 80%. Then the customer measures the height by counted steps and the phone's tilt, if no wires were seen and the trunk looks sound. Code calculates it.
 6. The answers fill the same table as in Second Look. Code calculates the price, not the model: size sets the starting hours, each risky or open answer can add more, and the total is multiplied by the owner's hourly rate *(assumption)*.
-7. The customer sees a price range, such as $2,000 to $4,000, as an estimate the owner confirms. Code sets both ends from the open answers, wires included. Without a measured height, it covers every height. No range if the job type is unknown or the high end is over 3 times the low end.
+7. The customer sees a price range, like $2,000 to $4,000, as an estimate the owner confirms. Open answers set both ends. With no measured height it covers all heights. No range if the job is unknown or the top is over triple the bottom.
 8. When a film is finished, the owner's business user gets the suggested price and what it is based on. He watches the film with the notes, answers the crane question and clears the wires himself. Until then there is no final price.
 9. He approves the price, changes it, or calls the customer to set a visit. An approved quote is emailed automatically. On a visit, he or his salesman taps a button on the same page and just films. An agent checks the film against our table and asks what is missing before a price. If it fails, he records by voice into the same table.
 
@@ -70,6 +70,8 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 **Safety.** The guide is told never to send anyone near wires, under branches or backwards. Its word check can miss some.
 
+**Many companies, one treez.** A customer has one user, can ask several companies and sees all the quotes in one list. Each company sees only what was sent to it. The AI has a daily limit per film and per company.
+
 **Built and planned.** All of this is built and ran in a browser without real models. An earlier one ran with them on a test video. Not tested yet: a visit's film with the real model, height on a real iPhone or a known tree, and real emails.
 
 **What the first test showed.** We ran two OpenAI models on 30 real photos and 12 pictures from a walk around one tree. Both found all 12 sets of wires, a small sample. Neither passed every limit we set in advance: the live one wrongly said the whole tree was in view in all 12 walk pictures. So the owner checks the film. We also filmed office plants on our own iPhone, with an earlier version, and it worked. Not tested yet: a real tree on a phone, thin wires in leaves, or any real customer.
@@ -78,7 +80,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 **$30 a month for the owner, free for his customer** *(assumption)*. Neither owner was asked what a saved drive is worth. T1 won't pay "100 a month for another app" (08:23). T2's "couple hundred a month" was for stopping bad removals (07:55).
 
-**The first ten** *(assumption)*. A company signs up by itself with its own rates and gets its link. The first month is free; for now the payment after it is a test without real money. We start with the two owners from the calls. T2's condition: "show me it working on our jobs first" (07:55). So for a month the owner sends each new removal to the page and still drives out before he approves. We compare the film and its price with what he finds, then ask for an introduction to the next owner.
+**The first ten** *(assumption)*. We start with the two owners from the calls. A company signs up by itself with its own rates and gets its link. The first month is free; for now the payment after it is a test without real money. T2's condition: "show me it working on our jobs first" (07:55). So for a month the owner sends each new removal to the page and still drives out before he approves. We compare the film and its price with what he finds, then ask for an introduction to the next owner.
 
 ## 6. How we would know it works
 
@@ -86,4 +88,4 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 - Use: the share of customers with a code who finish the film. We have no starting number.
 - Safety check: how often the owner finds a wire or a slope that the film missed.
 
-**Main risk: the film misses something.** Both owners were burned by pricing removals from photos (T1 08:49, T2 05:11), and here the owner can approve without a visit. That is why open items come first, he clears the wires himself, and no quote goes out until he approves. The range is a risk too: "you can't go back to the customer, you said a number." (T1 03:44) So the app calls it an estimate that the owner confirms. A third risk: a customer "getting five quotes" (T1 01:41) may not bother to film.
+**Main risk: the film misses something.** Photos burned both owners (T1 08:49, T2 05:11), and here the owner can approve without a visit. So he clears the wires himself, and no quote goes out until he approves. The range is a risk: "you can't go back to the customer, you said a number." (T1 03:44) And a customer "getting five quotes" (T1 01:41) may not bother to film.
