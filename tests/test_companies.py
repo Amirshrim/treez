@@ -16,13 +16,14 @@ from test_backend import KAREN, OAK, SITE, film_and_send, filmed, log_in, log_in
 
 EMILY = {"name": "Emily Carter", "email": "emily@example.com", "phone": "555 0148", "address": "12 Maple St"}
 READY = OAK | {"wires": "Near or touching"}
-NO_LOGIN = {"/company", "/user", "/requests", "/login", "/owner/code", "/owner/login", "/my/code", "/my/login"}
+NO_LOGIN = {"/company", "/user", "/requests", "/login", "/owner/code", "/owner/login", "/my/code", "/my/login", "/signup", "/signup/confirm"}
 SAMPLE = {
     "/jobs/{number}": {"answers": {"stump": "No"}},
     "/jobs/{number}/approve": {"price": 1, "with_crane": False},
     "/visits/{number}/check": {"pictures": []},
     "/visits": KAREN,
     "/owner/height": [],
+    "/rates": {"rates": EXAMPLES[0]["rates"], "tax_percent": 0},
     "/height": {"readings": [{"steps": 20, "base": -6, "top": 45}] * 2},
 }
 
@@ -48,7 +49,14 @@ def customer(email):
 
 def routes():
     """Every route of the backend, so a new one is checked without changing this file."""
-    for router in (server.app.router, server.owner.router, server.visit.router, server.my_requests.router):
+    for router in (
+        server.app.router,
+        server.owner.router,
+        server.visit.router,
+        server.my_requests.router,
+        server.signup.router,
+        server.payment.router,
+    ):
         for route in router.routes:
             if isinstance(route, APIRoute):
                 yield from ((method, route.path) for method in route.methods)

@@ -59,8 +59,12 @@ async function open() {
   sessionStorage.setItem('company', company.link); // so that "Back" on the next pages returns here
   $('company').textContent = company.name;
   document.querySelectorAll('[data-owner]').forEach((el) => (el.textContent = company.owner));
-  $('phone').textContent = `Call ${company.owner}: ${company.phone}`;
-  $('phone').href = `tel:${company.phone.replace(/[^+\d]/g, '')}`;
+  document.querySelectorAll('[data-call]').forEach((el) => {
+    el.textContent = `Call ${company.owner}: ${company.phone}`;
+    el.href = `tel:${company.phone.replace(/[^+\d]/g, '')}`;
+  });
+  $('start').hidden = $('dots').hidden = !company.open;
+  $('closed').hidden = company.open;
 }
 open();
 }

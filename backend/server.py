@@ -16,6 +16,8 @@ from pydantic import BaseModel, Field
 import mail
 import my_requests
 import owner
+import payment
+import signup
 import storage
 import visit
 from businesses import FIRST, add_example_businesses
@@ -57,6 +59,8 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(owner.router)
 app.include_router(visit.router)
 app.include_router(my_requests.router)
+app.include_router(signup.router)
+app.include_router(payment.router)
 
 
 def find_business(link):
@@ -68,9 +72,9 @@ def find_business(link):
 
 @app.get("/company")
 def company(link: str = FIRST):
-    """Whose landing page this is."""
+    """Whose landing page this is, and if the company takes films now."""
     business = find_business(link)
-    return {key: business[key] for key in ("link", "owner", "name", "phone")}
+    return {key: business[key] for key in ("link", "owner", "name", "phone")} | {"open": payment.is_open(business)}
 
 
 @app.post("/user")
@@ -83,6 +87,7 @@ def user(body: User):
 def request_quote(body: QuoteRequest, request: Request):
     """Opens a guided film for a customer, and emails the code that starts it. The code also makes a new email a new user."""
     business = find_business(body.business)
+    payment.must_be_open(business)
     details = details_of(body)
     if Counters.requests >= MAX_REQUESTS:
         raise HTTPException(429, f"Too many requests. Please call {business['phone']}.")
