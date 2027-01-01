@@ -173,7 +173,7 @@ def add_request(email, details, business, visit=False):
     with database() as db:
         db.execute("INSERT INTO customers (email, name, phone, address) VALUES (?, '', '', '') ON CONFLICT (email) DO NOTHING", (email.lower(),))
         number = db.execute(
-            """INSERT INTO requests (customer_id, name, phone, address, created_at, business, code, visit, quote_number)
+            """INSERT INTO requests (customer_id, customer_name, customer_phone, customer_address, created_at, business, code, visit, quote_number)
             SELECT id, ?, ?, ?, ?, ?, ?, ?, (SELECT coalesce(max(quote_number), 0) + 1 FROM requests WHERE business = ?)
             FROM customers WHERE email = ? RETURNING id""",
             (details["name"], details["phone"], details["address"], time.time(), business, new_code(), visit, business, email.lower()),
@@ -192,7 +192,8 @@ def _read(row):
     return dict(row) | {"found": json.loads(row["found"]), "answers": json.loads(row["answers"])} if row else None
 
 
-WITH_EMAIL = "SELECT requests.*, email FROM requests JOIN customers ON customers.id = customer_id"
+WITH_EMAIL = """SELECT requests.*, customer_name AS name, customer_phone AS phone, customer_address AS address, email
+    FROM requests JOIN customers ON customers.id = customer_id"""
 
 
 def request_by_code(code):

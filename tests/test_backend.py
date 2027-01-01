@@ -560,6 +560,17 @@ def test_a_new_version_keeps_the_companies_data(monkeypatch, tmp_path):
         assert copy.execute("SELECT name FROM customers").fetchall() == [("Karen",)]
 
 
+def test_the_version_before_still_works_on_these_tables():
+    """What the first version reads and writes, for a rollback."""
+    with storage.database() as db:
+        db.execute("INSERT INTO customers VALUES (1, 'karen@example.com', 'Karen', '555', '1 Oak St')")
+        db.execute("INSERT INTO requests (customer_id, created_at, business, code, visit) VALUES (1, 0, 'dave', 'CODE1', 0)")
+        row = db.execute("SELECT requests.*, name, email, phone, address FROM requests JOIN customers ON customers.id = customer_id").fetchone()
+    assert row["name"] == "Karen"
+    job = storage.load_request(1)  # and this version reads it later
+    assert (job["name"], job["phone"], job["address"], job["quote_number"]) == ("Karen", "555", "1 Oak St", 1)
+
+
 def test_a_table_change_that_fails_changes_nothing(monkeypatch, tmp_path):
     add_table_change(monkeypatch, tmp_path, "ALTER TABLE businesses ADD COLUMN note TEXT; ALTER TABLE nothing ADD COLUMN x;")
     for _ in range(2):  # a server that fails is started again
