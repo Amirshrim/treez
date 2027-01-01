@@ -1,6 +1,8 @@
 import asyncio
 import os
 import re
+import shutil
+import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
@@ -494,3 +496,34 @@ def test_a_broken_answer_from_the_ai_changes_nothing():
 
     live = asyncio.run(broken())
     assert live.list.found == {} and [event["type"] for event in live.model.sent] == ["response.item.create"] * 2
+
+
+def add_table_change(monkeypatch, tmp_path, change):
+    """A next version of treez, with one more file of table changes."""
+    tables = tmp_path / "tables"
+    shutil.copytree(storage.TABLES, tables)
+    (tables / "999-next.sql").write_text(change)
+    monkeypatch.setattr(storage, "TABLES", tables)
+
+
+def test_a_new_version_keeps_the_companies_data(monkeypatch, tmp_path):
+    with storage.database() as db:
+        db.execute("PRAGMA user_version = 0")  # as in versions before the numbered files
+    storage.add_customer("karen@example.com", "Karen", "555", "")
+    add_table_change(monkeypatch, tmp_path, "ALTER TABLE customers ADD COLUMN note TEXT NOT NULL DEFAULT 'new' -- the end")
+    storage.prepare()
+    storage.prepare()  # a restart doesn't run it again
+    customer = storage.find_customer("karen@example.com")
+    assert (customer["name"], customer["note"]) == ("Karen", "new")
+    with sqlite3.connect(tmp_path / "before-001-start.db") as copy:
+        assert copy.execute("SELECT name FROM customers").fetchall() == [("Karen",)]
+
+
+def test_a_table_change_that_fails_changes_nothing(monkeypatch, tmp_path):
+    storage.add_customer("karen@example.com", "Karen", "555", "")
+    add_table_change(monkeypatch, tmp_path, "ALTER TABLE customers ADD COLUMN note TEXT; ALTER TABLE nothing ADD COLUMN x;")
+    for _ in range(2):  # a server that fails is started again
+        with pytest.raises(sqlite3.OperationalError):
+            storage.prepare()
+    customer = storage.find_customer("karen@example.com")
+    assert customer["name"] == "Karen" and "note" not in dict(customer)
