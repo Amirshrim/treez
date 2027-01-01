@@ -4,40 +4,39 @@ Run: uv run --env-file .env backend/server.py
 """
 
 import asyncio
+import sqlite3
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from openai import OpenAIError
 from pydantic import BaseModel, Field
 
+import limits
+import logins
 import mail
+import my_requests
 import owner
+import payment
+import signup
 import storage
 import visit
-from businesses import BUSINESSES, FIRST
+from businesses import FIRST, add_example_businesses
 from call import Call
 from checklist import ITEMS, answers_of, score_of
-from customers import User, add_if_new
+from customers import User, details_of
 from height import Reading, height_detail, may_measure, measure
-from login import logins
 from price import price_range
 from sample_jobs import add_sample_jobs
 from saved_call import SavedCall, keep_sample_film, no_key
 from uploads import MAX_PICTURE, PICTURE_START, receive_video
 
 PORT = 8100
-# Limits for one run of the backend, so an open address can't spend much: 6 calls of 3 minutes cost about $1.30
-MAX_CALLS = 6
-MAX_REQUESTS = 30
-
-
-class Counters:
-    calls = 0
-    requests = 0
-    busy = False  # one call at a time
+filming: set[int] = set()  # the requests in a call right now, so one request can't have two
 
 
 class QuoteRequest(User):
@@ -49,19 +48,46 @@ class Measurement(BaseModel):
     picture: str = Field(default="", max_length=MAX_PICTURE)
 
 
+@asynccontextmanager
+async def cleaning(_app):
+    """Cleans up every hour, for as long as the backend runs."""
+
+    async def clean():
+        while True:
+            try:
+                await run_in_threadpool(storage.clean_up)
+            except (OSError, sqlite3.Error) as error:  # tries again in an hour
+                print("The cleaning didn't finish:", error, flush=True)
+            await asyncio.sleep(limits.HOUR)
+
+    task = asyncio.create_task(clean())
+    yield
+    task.cancel()
+
+
 storage.prepare()
+add_example_businesses()
 add_sample_jobs()
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=cleaning, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(owner.router)
 app.include_router(visit.router)
+app.include_router(my_requests.router)
+app.include_router(signup.router)
+app.include_router(payment.router)
+
+
+def find_business(link):
+    business = storage.find_business(link)
+    if business is None:
+        raise HTTPException(404, "We don't know this company.")
+    return business
 
 
 @app.get("/company")
 def company(link: str = FIRST):
-    """Whose landing page this is."""
-    if link not in BUSINESSES:
-        raise HTTPException(404, "We don't know this company.")
-    return {key: BUSINESSES[link][key] for key in ("link", "owner", "name", "phone")}
+    """Whose landing page this is, and if the company takes films now."""
+    business = find_business(link)
+    return {key: business[key] for key in ("link", "owner", "name", "phone")} | {"open": payment.is_open(business)}
 
 
 @app.post("/user")
@@ -72,15 +98,12 @@ def user(body: User):
 
 @app.post("/requests")
 def request_quote(body: QuoteRequest, request: Request):
-    """Opens a guided film for a customer, and emails the code that starts it. A new email also becomes a new user."""
-    if body.business not in BUSINESSES:
-        raise HTTPException(404, "We don't know this company.")
-    business = BUSINESSES[body.business]
-    add_if_new(body)
-    if Counters.requests >= MAX_REQUESTS:
-        raise HTTPException(429, f"Too many requests. Please call {business['phone']}.")
-    Counters.requests += 1
-    code = storage.add_request(body.email, body.business)
+    """Opens a guided film for a customer, and emails the code that starts it. The code also makes a new email a new user."""
+    business = find_business(body.business)
+    payment.must_be_open(business)
+    details = details_of(body)
+    limits.count_code(request, body.email)
+    code = storage.add_request(body.email, details, business["link"])["code"]
     # The code comes after #, so the browser never sends it in an address
     text = f"Your code for {business['name']} is {code}. It works for {storage.CODE_DAYS} days.\n"
     text += f"To film on another phone, open {request.base_url}film.html#{code}"
@@ -138,7 +161,7 @@ def save_height(body: Measurement, request: Request):
     found = job["found"] | {"size": height_detail(*result, picture)}
     score = int(score_of(found) + 0.5)
     storage.update_request(job["id"], found=found, answers=answers_of(found), score=score)
-    return {"found": found["size"], "score": score, "range": price_range(found, BUSINESSES[job["business"]]["rates"])}
+    return {"found": found["size"], "score": score, "range": price_range(found, find_business(job["business"])["rates"])}
 
 
 @app.post("/send")
@@ -159,28 +182,26 @@ async def call(phone: WebSocket):
     """One live filming call. The phone sends its WebRTC offer, then a picture each time we ask for one."""
     await phone.accept()
     same_site = phone.headers.get("origin", "").split("//")[-1] == phone.headers.get("host")
-    who = logins.who("customer", phone.cookies) if same_site else None
+    who = logins.who_is("customer", phone.cookies) if same_site else None
     job = storage.load_request(who) if who is not None else None
+    problem: str | None
     if job is None:
         problem = "Please enter your code again."
     elif job["sent_at"]:
         problem = "You already sent this one."
-    elif Counters.busy:
-        problem = "Someone else is filming right now."
-    elif Counters.calls >= MAX_CALLS:
-        problem = "This demo has used all its calls."
+    elif job["id"] in filming:
+        problem = "This film is being made on another phone right now."
     else:
-        problem = None
+        problem = None if no_key() else ai_problem(job)
     if job is None or problem:
         await phone.send_json({"problem": problem})
         await phone.close()
         return
 
-    Counters.busy = True
-    Counters.calls += 1
+    filming.add(job["id"])
     try:
         start = await phone.receive_json()
-        talk = (SavedCall if no_key() else Call)(start.get("language"), phone.send_json, BUSINESSES[job["business"]])
+        talk = (SavedCall if no_key() else Call)(start.get("language"), phone.send_json, find_business(job["business"]))
         running = asyncio.create_task(talk.run(start["offer"]))
         listening = asyncio.create_task(listen(phone, talk))
         await asyncio.wait([running, listening], return_when=asyncio.FIRST_COMPLETED)
@@ -201,7 +222,16 @@ async def call(phone: WebSocket):
         print("OpenAI refused the call:", error, flush=True)
         await phone.send_json({"problem": "The live model isn't available right now."})
     finally:
-        Counters.busy = False
+        filming.remove(job["id"])
+
+
+def ai_problem(job) -> str | None:
+    """Counts one call, or returns why there are no more today."""
+    try:
+        limits.count_ai(job["business"], job["id"])
+        return None
+    except HTTPException as refused:
+        return refused.detail
 
 
 def keep(job, checklist):

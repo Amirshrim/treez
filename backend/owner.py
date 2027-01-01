@@ -1,23 +1,27 @@
 """The owner's side: signing in, the films they got, the suggested price, their decision, and the quote that goes out."""
 
+from base64 import b64decode
 from datetime import date
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+import limits
+import logins
 import mail
 import storage
-from businesses import BUSINESSES, business_by_email
 from height import Reading, height_detail, measure
-from login import logins
+from payment import status
 from pdf import draw_quote
 from price import price_options, questions_for, wires_are_cleared
 from questions import FACTORS, keep_valid, warnings
 from quote import quote_sections, wood_note, write_message, write_owner_message
 from saved_call import no_key
+from uploads import PICTURE_START
 
 router = APIRouter()
+PRIVATE = {"Cache-Control": "no-store"}  # the browser asks us again each time, so a film or a quote can't outlive the login
 
 
 class Email(BaseModel):
@@ -39,14 +43,14 @@ class Approval(BaseModel):
 
 
 @router.post("/owner/code")
-def ask_for_code(body: Email):
-    """Emails the owner a code. The answer is the same for an unknown email, so nobody can find out who uses treez."""
-    business = business_by_email(body.email)
+def ask_for_code(body: Email, request: Request, background: BackgroundTasks):
+    """Emails the owner a code. The answer is the same for an unknown email, and the email goes out after it, so nobody can find out who uses treez."""
+    limits.count_code(request, body.email)
+    business = storage.find_business_by_email(body.email)
     if business:
-        code = logins.new_owner_code(business["link"])
-        mail.send(business["email"], "Your treez code", f"Hi {business['owner']}, your code is {code}. It works once, for 10 minutes.")
-        if not mail.is_real():  # never on the page: the owner's list has other people's films
-            print(f"Code for {business['email']}: {code}", flush=True)
+        code = logins.new_code("owner", business["link"])
+        text = f"Hi {business['owner']}, your code is {code}. It works once, for 10 minutes."
+        background.add_task(mail.send_code, business["email"], "Your treez code", text, code)
     return {"real_mail": mail.is_real()}
 
 
@@ -57,15 +61,14 @@ def login(body: Code, request: Request, response: Response):
 
 def sent_job(number: int, business):
     """One of this company's jobs. Another company's job looks like one that doesn't exist."""
-    job = storage.load_request(number)
-    if job is None or job["sent_at"] is None or job["business"] != business["link"]:
+    job = storage.sent_request(number, business["link"])
+    if job is None:
         raise HTTPException(404, "This job doesn't exist.")
     return job
 
 
-def view(job):
+def view(job, business):
     """Everything the owner's page shows about one job."""
-    rates = BUSINESSES[job["business"]]["rates"]
     shown = {name: job[name] for name in ("id", "name", "email", "phone", "address", "found", "answers", "utility_called", "price", "visit")}
     answers = {"job": "Removal"} | job["answers"]
     asked = questions_for(answers)
@@ -81,7 +84,7 @@ def view(job):
         "labels": {name: FACTORS[name]["label"] for name in asked},
         "choices": {name: FACTORS[name]["answers"] for name in asked},
         "warnings": warnings(answers, job["utility_called"]),
-        "options": [] if hidden else price_options(answers, rates),
+        "options": [] if hidden else price_options(answers, business["rates"]),
         "open": still_open,
     }
 
@@ -89,8 +92,10 @@ def view(job):
 def tell_owner(number: int, site: str):
     """The message after each film: the suggested price, what it is based on, and a link to approve, edit or call."""
     job = storage.load_request(number)
-    business = BUSINESSES[job["business"]]
-    mail.send(business["email"], f"New film from {job['name']}", write_owner_message(view(job), business["owner"], f"{site}owner.html#{number}"))
+    business = storage.find_business(job["business"])
+    mail.send(
+        business["email"], f"New film from {job['name']}", write_owner_message(view(job, business), business["owner"], f"{site}owner.html#{number}")
+    )
 
 
 @router.post("/owner/height")
@@ -106,8 +111,8 @@ def try_height(readings: list[Reading], request: Request):
 @router.get("/jobs")
 def all_jobs(request: Request):
     business = logins.owner(request)
-    jobs = [view(job) for job in storage.sent_requests(business["link"])]
-    return {"owner": business["owner"], "company": business["name"], "link": business["link"], "jobs": jobs, "example": no_key()}
+    jobs = [view(job, business) for job in storage.sent_requests(business["link"])]
+    return {"owner": business["owner"], "payment": status(business), "jobs": jobs, "example": no_key()}
 
 
 @router.get("/jobs/{number}/video")
@@ -115,7 +120,16 @@ def video(number: int, request: Request):
     name = sent_job(number, logins.owner(request))["video"]
     if not name or not (storage.videos() / name).exists():
         raise HTTPException(404, "The video was deleted.")
-    return FileResponse(storage.videos() / name)
+    return FileResponse(storage.videos() / name, headers=PRIVATE)
+
+
+@router.get("/jobs/{number}/pictures/{item}")
+def picture(number: int, item: str, request: Request):
+    """What the customer filmed, for one answer."""
+    saved = storage.find_picture(sent_job(number, logins.owner(request))["id"], item)
+    if saved is None:
+        raise HTTPException(404, "There is no picture.")
+    return Response(b64decode(saved.removeprefix(PICTURE_START)), media_type="image/jpeg", headers=PRIVATE)
 
 
 @router.get("/jobs/{number}/quote.pdf")
@@ -123,17 +137,18 @@ def quote_file(number: int, request: Request):
     job = sent_job(number, logins.owner(request))
     if not job["pdf"]:
         raise HTTPException(404, "No quote yet.")
-    return Response(job["pdf"], media_type="application/pdf")
+    return Response(job["pdf"], media_type="application/pdf", headers=PRIVATE)
 
 
 @router.post("/jobs/{number}")
 def change(number: int, body: Change, request: Request):
     """The owner corrects an answer. Their word replaces what the film showed."""
-    job = sent_job(number, logins.owner(request))
+    business = logins.owner(request)
+    job = sent_job(number, business)
     if job["price"]:
         raise HTTPException(409, "The quote already went out.")
     storage.update_request(number, answers=keep_valid(job["answers"] | body.answers), utility_called=body.utility_called)
-    return view(storage.load_request(number))
+    return view(sent_job(number, business), business)
 
 
 @router.post("/jobs/{number}/approve")
@@ -141,15 +156,17 @@ def approve(number: int, body: Approval, request: Request):
     """The owner sets the price, and the quote goes to the customer by email."""
     business = logins.owner(request)
     job = sent_job(number, business)
-    shown = view(job)
+    shown = view(job, business)
     option = next((option for option in shown["options"] if option["with_crane"] == body.with_crane), None)
     if job["price"] or option is None or shown["open"]:
         raise HTTPException(409, "Answer what is still open first.")
     answers = {"job": "Removal"} | job["answers"]
     sections = quote_sections(answers, body.price, body.with_crane, business["rates"], option["price"])
-    pdf = draw_quote(business, str(number), date.today(), job, sections, body.price, wood_note(answers))
+    pdf = draw_quote(business, str(job["quote_number"]), date.today(), job, sections, body.price, wood_note(answers))
+    if not storage.keep_quote(number, body.price, pdf):
+        raise HTTPException(409, "The quote already went out.")
     delivered = mail.send(job["email"], f"Your quote from {business['name']}", write_message(answers, body.price, body.with_crane, business), pdf)
     if mail.is_real() and not delivered:
+        storage.update_request(number, price=None, pdf=None)
         raise HTTPException(502, "The email didn't go out. Try again in a moment.")
-    storage.update_request(number, price=body.price, pdf=pdf)
-    return view(storage.load_request(number))
+    return view(sent_job(number, business), business)

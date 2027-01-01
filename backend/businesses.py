@@ -1,19 +1,19 @@
-"""The tree companies that use treez. Each has its own page for customers, its own rates, and its own login.
-
-A new company is a new entry in businesses.json. Its customers' page is /?company=<link>.
-"""
+"""The two example companies, so that treez has something to show at the first start. All companies are in the database."""
 
 import json
 import os
 from pathlib import Path
 
-BUSINESSES = {business["link"]: business for business in json.loads(Path(__file__).with_name("businesses.json").read_text())}
-FIRST = next(iter(BUSINESSES))  # whose page opens without a link
+import storage
 
-# For trying real emails: the first company's owner gets them at this address
-if os.environ.get("OWNER_EMAIL"):
-    BUSINESSES[FIRST]["email"] = os.environ["OWNER_EMAIL"]
+EXAMPLES = json.loads(Path(__file__).with_name("businesses.json").read_text())
+FIRST = EXAMPLES[0]["link"]  # whose page opens without a link
+FAR = 4102444800  # the year 2100: the examples never have to pay
 
 
-def business_by_email(email):
-    return next((business for business in BUSINESSES.values() if business["email"].lower() == email.strip().lower()), None)
+def add_example_businesses():
+    for business in EXAMPLES:
+        if storage.find_business(business["link"]) is None:
+            storage.add_business(business | {"paid_until": FAR})
+    if os.environ.get("OWNER_EMAIL"):  # for trying real emails: the first company's owner gets them at this address
+        storage.update_business(FIRST, email=os.environ["OWNER_EMAIL"])

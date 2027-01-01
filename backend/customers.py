@@ -13,10 +13,15 @@ class User(BaseModel):
     address: str = Field(default="", max_length=120)
 
 
-def add_if_new(user: User):
-    if storage.find_customer(user.email):
-        return
-    name, phone, address = (" ".join(text.split()) for text in (user.name, user.phone, user.address))  # on one line, for the emails
-    if not (name and phone):
+def typed_details(user: User):
+    """What was typed for this request."""
+    details = {key: " ".join(getattr(user, key).split()) for key in ("name", "phone", "address")}  # on one line, for the emails
+    if not (details["name"] and details["phone"]):
         raise HTTPException(422, "Please fill in the name and phone.")
-    storage.add_customer(user.email, name, phone, address)
+    return details
+
+
+def details_of(user: User):
+    """A customer we know doesn't type them again."""
+    known = storage.find_customer(user.email)
+    return {key: known[key] for key in ("name", "phone", "address")} if known else typed_details(user)

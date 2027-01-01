@@ -36,29 +36,10 @@ function drawFilm(job, card) {
 
 // ---------- Signing in ----------
 function drawSignIn() {
-  $('page').replaceChildren(); $('page').className = 'signin';
-  const form = make('form', undefined, make('div', undefined, $('page'), { className: 'panel' }));
-  const title = make('h1', 'Your films are waiting', form), hint = make('p', 'For tree companies that use treez. We email you a code.', form);
-  const label = make('label', 'Your business email', form, { className: 'field' });
-  const input = make('input', undefined, label, { type: 'email', required: true, autocomplete: 'email' });
-  const go = make('button', 'Send me a code', form, { className: 'go' });
-  make('a', 'I need a quote for my tree', form, { className: 'quiet', href: './' });
-  let waiting = false; // true once the code is on its way
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    go.disabled = true;
-    const done = await fetch(waiting ? 'owner/login' : 'owner/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(waiting ? { code: input.value } : { email: input.value }) }).catch(() => null);
-    const answer = await done?.json().catch(() => null);
-    go.disabled = false;
-    if (!done?.ok) { hint.textContent = typeof answer?.detail === 'string' ? answer.detail : "That didn't work. Try again."; return; }
-    if (waiting) { open(); return; }
-    waiting = true;
-    title.textContent = 'Enter your code';
-    hint.textContent = answer.real_mail ? 'If this email belongs to a company here, the code is in your inbox.' : 'This demo has no mail account, so the code is printed where treez was started.';
-    label.firstChild.textContent = 'Code'; go.textContent = 'Sign in';
-    Object.assign(input, { type: 'text', value: '', maxLength: 6, autocomplete: 'one-time-code' });
-    input.setAttribute('autocapitalize', 'characters'); input.focus();
-  };
+  signIn($('page'), 'owner', {
+    title: 'Your films are waiting', text: 'For tree companies that use treez. We email you a code.', field: 'Your business email',
+    who: 'a company here', links: [['New here? Add your company', 'signup.html'], ['I need a quote for my tree', './']],
+  }, open);
 }
 
 // ---------- One job ----------
@@ -175,11 +156,17 @@ function summary(job) {
   return job.open.length ? 'To decide: ' + job.open.map((name) => job.labels[name].toLowerCase()).join(', ') : 'Everything is answered';
 }
 function drawList(jobs) {
+  const { payment } = company;
   const visit = make('div', undefined, $('page'), { className: 'panel film-it' });
-  make('h2', 'At a customer’s house?', visit);
-  make('p', 'Film the tree and talk. We fill your price table and ask only for what is missing.', visit);
-  make('button', 'Film a video for a quote', visit, { className: 'go', type: 'button' }).onclick = () => { visit.lastChild.remove(); drawVisit(visit); };
-  const mine = `${location.origin}/?company=${company.link}`;
+  if (payment.open) {
+    make('h2', 'At a customer’s house?', visit);
+    make('p', 'Film the tree and talk. We fill your price table and ask only for what is missing.', visit);
+    make('button', 'Film a video for a quote', visit, { className: 'go', type: 'button' }).onclick = () => { visit.lastChild.remove(); drawVisit(visit); };
+  } else {
+    make('h2', 'Your page is closed', visit);
+    make('p', `For $${payment.price} it opens for ${payment.days} days, and new films can come in. You keep the jobs you already have.`, visit);
+    make('a', 'Open my page', visit, { className: 'go', href: 'signup.html#pay' });
+  }
   for (const [title, fits] of GROUPS) {
     const group = jobs.filter(fits);
     if (!group.length && title !== GROUPS[0][0]) continue;
@@ -195,7 +182,13 @@ function drawList(jobs) {
   }
   const share = make('div', undefined, $('page'), { className: 'panel white' });
   make('h2', 'Your page for customers', share);
-  make('a', mine, share, { href: mine });
+  if (payment.open) {
+    const mine = `${location.origin}/?company=${payment.link}`;
+    make('a', mine, share, { href: mine });
+    make('p', `Open until ${new Date(payment.paid_until * 1000).toLocaleDateString('en-US', { dateStyle: 'long' })}.`, share, { className: 'soft' });
+    if (payment.can_pay) make('a', `Add ${payment.days} days`, share, { className: 'go', href: 'signup.html#pay' });
+  } else make('p', 'You get a link for your customers when you open it.', share, { className: 'soft' });
+  make('a', 'Change my rates', share, { className: 'quiet', href: 'signup.html#rates' });
   const known = make('div', undefined, $('page'), { className: 'panel white' });
   make('h2', 'How exact is the height?', known);
   make('p', 'Measure something you know the height of, such as a building.', known);
@@ -237,7 +230,7 @@ async function open() {
   $('page').replaceChildren(); $('page').className = ''; scrollTo(0, 0);
   const job = answer.jobs.find((one) => `#${one.id}` === location.hash);
   const top = make('div', undefined, $('page'), { className: 'top' });
-  make('span', company.company, top);
+  make('span', company.payment.name, top);
   if (!job) { drawList(answer.jobs); return; }
   make('a', 'All jobs', top, { href: '#' });
   openJob(job);
