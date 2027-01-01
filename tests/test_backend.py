@@ -14,6 +14,7 @@ import limits
 import mail
 import server
 import storage
+import uploads
 import visit
 from businesses import EXAMPLES
 from call import Call
@@ -458,6 +459,17 @@ def test_an_unsent_film_is_not_shown(phone):
     log_in(phone)
     log_in_as_owner(phone)
     assert phone.get("/jobs").json()["jobs"] == []
+
+
+def test_a_bad_film_does_not_replace_a_good_one(phone, monkeypatch):
+    log_in(phone)
+    film = {"content-type": "video/mp4"}
+    assert phone.put("/video", content=b"film", headers=film).status_code == 200
+    monkeypatch.setattr(uploads, "MAX_VIDEO", 10)
+    assert phone.put("/video", content=b"a film that is too long", headers=film).status_code == 413
+    monkeypatch.setattr(uploads, "KEEP_FREE", 2**60)  # the disk is full
+    assert phone.put("/video", content=b"new", headers=film).status_code == 507
+    assert [file.read_bytes() for file in storage.videos().iterdir()] == [b"film"]
 
 
 def test_old_videos_are_deleted():
