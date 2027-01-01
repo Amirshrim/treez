@@ -1,6 +1,7 @@
 """A tree company signs up by itself: its details and rates, then a code from its email. Paying is in payment.py."""
 
 import re
+import time
 import unicodedata
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
@@ -10,7 +11,7 @@ import mail
 import owner
 import storage
 from login import logins
-from payment import status
+from payment import FREE_DAYS, PAID_DAYS, PRICE, status
 
 MAX_WAITING = 100  # sign-ups waiting for their code at one time, so nobody can send endless emails
 # What every new company starts with
@@ -39,6 +40,12 @@ class NewBusiness(Prices):
     owner: str = Field(max_length=40)
     phone: str = Field(max_length=30)
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=120)
+
+
+@router.get("/signup")
+def offer():
+    """What the page says before a company types anything."""
+    return {"free_days": FREE_DAYS, "price": PRICE, "days": PAID_DAYS}
 
 
 @router.post("/signup")
@@ -75,12 +82,13 @@ def open_business(details):
     """Saves a company under a link made from its name, such as green-oak, or green-oak-2 when that one is in use."""
     plain = unicodedata.normalize("NFKD", details["name"]).encode("ascii", "ignore").decode().lower().replace("'", "")
     link = re.sub("[^a-z0-9]+", "-", plain)[:40].strip("-") or "company"  # a name in Hebrew has no English letters
+    start = {"valid_days": VALID_DAYS, "terms": TERMS, "paid_until": time.time() + FREE_DAYS * storage.DAY}
     for number in range(1, 1000):
         mine = link if number == 1 else f"{link}-{number}"
-        if storage.find_business_by_email(details["email"]):  # it signed up twice, and this is the second code
+        if storage.find_business_by_email(details["email"]):  # it signed up twice. One email gets one company, and one free month
             raise HTTPException(409, "This email already has a company. Please sign in.")
         try:
-            storage.add_business(details | {"link": mine, "valid_days": VALID_DAYS, "terms": TERMS})
+            storage.add_business(details | start | {"link": mine})
             return mine
         except storage.Taken:
             continue

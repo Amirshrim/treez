@@ -11,6 +11,7 @@ import mail
 import storage
 from login import logins
 
+FREE_DAYS = 30  # for every new company. With 0, a company pays before its first film
 PRICE = 30  # dollars
 PAID_DAYS = 30
 RENEW_DAYS = 7  # a company can pay again in its last week, so a double tap never pays twice
@@ -19,12 +20,12 @@ router = APIRouter()
 
 
 def is_open(business):
-    """Without a payment the company can still sign in and see its jobs, but takes no new films."""
+    """After its free or paid days the company can still sign in and see its jobs, but takes no new films."""
     return business["paid_until"] > time.time()
 
 
 def must_be_open(business):
-    """Stops a new film of a company that hasn't paid."""
+    """Stops a new film of a company whose days have ended."""
     if not is_open(business):
         raise HTTPException(403, f"{business['name']} isn't taking films right now. Please call {business['phone']}.")
 

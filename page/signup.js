@@ -1,4 +1,4 @@
-// A tree company signs up: details, rates, a code from its email, a test payment, and its link for customers.
+// A tree company signs up: details, rates, a code from its email, and its link for customers. The payment is a test.
 // A signed-in company opens signup.html#pay to pay again, and signup.html#rates to change its rates.
 {
 const $ = (id) => document.getElementById(id);
@@ -60,17 +60,16 @@ onSubmit('code', async () => {
   drawPayment(payment);
 });
 
-// ---------- The payment, or the link for customers once it is paid ----------
+// ---------- The link for customers, or the payment when the days are ending ----------
 function drawPayment(payment) {
   const day = new Date(payment.paid_until * 1000).toLocaleDateString('en-US', { dateStyle: 'long' });
-  $('pay-step').hidden = payment.paid_until > 0; // it is paying again
   $('price').textContent = `$${payment.price} for ${payment.days} days`;
   $('offer').textContent = payment.open
     ? `${payment.name} is open until ${day}. Paying now adds ${payment.days} days.`
-    : `When you pay, ${payment.name} gets its own page, and customers can send you films.`;
+    : `When you pay, customers can send films to ${payment.name}.`;
   $('pay-now').textContent = `Pay $${payment.price} (test)`;
   $('link').textContent = `${location.origin}/?company=${payment.link}`;
-  $('until').textContent = `Open until ${day}. It doesn't renew by itself.`;
+  $('until').textContent = `Open until ${day}. Another ${payment.days} days cost $${payment.price}, and nothing renews by itself.`;
   show(payment.can_pay ? 'pay' : 'done');
 }
 $('pay-now').onclick = () => once($('pay-now'), async () => {
@@ -83,7 +82,13 @@ $('copy').onclick = async () => {
 };
 
 async function open() {
-  if (!location.hash) { show('company'); return; }
+  if (!location.hash) {
+    show('company');
+    const { free_days, price, days } = (await ask('signup')) || {};
+    $('cost').hidden = !price;
+    $('cost').textContent = (free_days ? `Free for ${free_days} days, without a card. Then ` : '') + `$${price} for ${days} days.`;
+    return;
+  }
   const answer = await ask(location.hash === '#rates' ? 'rates' : 'payment');
   if (!answer) { location.href = 'owner.html'; return; } // not signed in any more
   if (location.hash !== '#rates') { drawPayment(answer); return; }
