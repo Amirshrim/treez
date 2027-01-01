@@ -178,7 +178,7 @@ function showResult(problem) {
     row.querySelector('small').textContent = f?.note || `Not collected. ${owner} will check`;
     return row;
   }));
-  $('send').disabled = false; $('send').textContent = `Send to ${owner}`; $('again').hidden = false;
+  $('send').disabled = false; $('send').textContent = `Send to ${owner}`; $('again').hidden = false; $('mine').hidden = true;
 }
 let film = null; // the last call's video
 $('send').onclick = async () => {
@@ -187,7 +187,7 @@ $('send').onclick = async () => {
   if (video?.size) await send('PUT', 'video', video, video.type.split(';')[0]); // without a video the owner still gets the pictures
   const [ok, answer] = await send('POST', 'send');
   if (!ok) { $('send').disabled = false; $('send').textContent = answer; return; }
-  $('send').innerHTML = icon('tick') + `Sent. ${owner} will email your quote`; $('again').hidden = true;
+  $('send').innerHTML = icon('tick') + `Sent. ${owner} will email your quote`; $('again').hidden = true; $('mine').hidden = false;
   const shades = ['#3f8f3a', '#ff6a2b', '#ffc02e', '#62ad45'];
   for (let i = 0; i < 22; i++) {
     const leaf = document.createElement('i'); leaf.className = 'leaf';
@@ -220,6 +220,7 @@ if (yard) {
 setInterval(() => { const s = Math.floor((performance.now() - clockStart) / 1000); if (call) $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
 
 drawCode(); drawLanguage(); show('code');
+if (sessionStorage.getItem('company')) $('back').href = `./?company=${sessionStorage.getItem('company')}`;
 const demoCode = sessionStorage.getItem('demo-code'); // only without a mail account
 if (location.hash) openPrivateLink();
 else if (demoCode) { sessionStorage.removeItem('demo-code'); $('mailcode').textContent = demoCode; $('mail').hidden = false; }

@@ -36,29 +36,10 @@ function drawFilm(job, card) {
 
 // ---------- Signing in ----------
 function drawSignIn() {
-  $('page').replaceChildren(); $('page').className = 'signin';
-  const form = make('form', undefined, make('div', undefined, $('page'), { className: 'panel' }));
-  const title = make('h1', 'Your films are waiting', form), hint = make('p', 'For tree companies that use treez. We email you a code.', form);
-  const label = make('label', 'Your business email', form, { className: 'field' });
-  const input = make('input', undefined, label, { type: 'email', required: true, autocomplete: 'email' });
-  const go = make('button', 'Send me a code', form, { className: 'go' });
-  make('a', 'I need a quote for my tree', form, { className: 'quiet', href: './' });
-  let waiting = false; // true once the code is on its way
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    go.disabled = true;
-    const done = await fetch(waiting ? 'owner/login' : 'owner/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(waiting ? { code: input.value } : { email: input.value }) }).catch(() => null);
-    const answer = await done?.json().catch(() => null);
-    go.disabled = false;
-    if (!done?.ok) { hint.textContent = typeof answer?.detail === 'string' ? answer.detail : "That didn't work. Try again."; return; }
-    if (waiting) { open(); return; }
-    waiting = true;
-    title.textContent = 'Enter your code';
-    hint.textContent = answer.real_mail ? 'If this email belongs to a company here, the code is in your inbox.' : 'This demo has no mail account, so the code is printed where treez was started.';
-    label.firstChild.textContent = 'Code'; go.textContent = 'Sign in';
-    Object.assign(input, { type: 'text', value: '', maxLength: 6, autocomplete: 'one-time-code' });
-    input.setAttribute('autocapitalize', 'characters'); input.focus();
-  };
+  signIn($('page'), 'owner', {
+    title: 'Your films are waiting', text: 'For tree companies that use treez. We email you a code.', field: 'Your business email',
+    who: 'a company here', links: [['New here? Add your company', 'signup.html'], ['I need a quote for my tree', './']],
+  }, open);
 }
 
 // ---------- One job ----------

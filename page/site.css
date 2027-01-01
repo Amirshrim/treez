@@ -1,4 +1,4 @@
-/* What the landing page and the owner's page share. film.html has its own screens and its own style. */
+/* What the pages share. film.html has its own screens and its own style. */
 :root{color-scheme:light;--ink:#10241b;--soft:#46584f;--line:#dfe6e0;--mist:#f2f6f1;--hot:#ff6a2b;--panel:#c9f26b;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}

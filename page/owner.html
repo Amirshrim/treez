@@ -6,15 +6,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="list.css">
 <link rel="stylesheet" href="overlay.css">
 <style>
-.scene::after{content:"";position:absolute;inset:0;background:rgba(6,14,9,.35)}
-main{max-width:680px;margin:auto;padding:22px 14px 60px;display:grid;gap:14px}
-h2{font-size:23px;line-height:1.15}
 .soft{color:var(--soft)}
-.signin{max-width:460px;padding-top:26vh}
-.signin form{display:grid;gap:14px}
-.white{background:#fff}
 .hello{font-size:19px;line-height:1.4}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .top>*{background:#fff;border-radius:22px;min-height:44px;padding:8px 18px;display:flex;align-items:center;font-weight:700;font-size:15px;text-decoration:none}
@@ -55,6 +50,7 @@ select,#edit input[type=number]{font:inherit;font-weight:700;width:100%;min-heig
 <body>
 <div class="scene" aria-hidden="true"><img src="photos/road.webp" alt="" class="on"></div>
 <main id="page"></main>
+<script src="signin.js"></script>
 <script src="measure.js"></script>
 <script src="visit.js"></script>
 <script src="owner.js"></script>
