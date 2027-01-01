@@ -1,8 +1,18 @@
 # treez
 
-Two sides. A tree company's **customer** films the tree with a live AI guide and sees a price range. The **owner**, Dave, gets the film with a suggested price, and approves, edits or calls. He or his salesperson can also film at the customer's house. What and why: [docs/PRD.md](docs/PRD.md).
+A tree company's customer films the tree with a live AI guide and gets a price range. The company's owner gets the film with a suggested price, and approves it. What and why: [docs/PRD.md](docs/PRD.md).
 
-**Start it:** install [uv](https://docs.astral.sh/uv/getting-started/installation/), run `uv run backend/server.py` and open http://localhost:8100. Without a key, the call plays a saved one, without sound: the AI's words and answers from two real calls, over a sample film made of photos. For Dave's side, tap **Business sign in** and type `dave@example.com`; his code is printed in the terminal. He starts with two sample jobs written from the owners' calls (T1 02:56, T1 08:49).
+**Start it:** install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run `uv run backend/server.py`. This one server has two sides, each with its own page:
+
+| | The customer's side | The tree company's side |
+|---|---|---|
+| Who | Someone who needs a price for a tree | Dave, the owner, or his salesperson |
+| Open | http://localhost:8100/?company=dave | http://localhost:8100/owner.html |
+| Sign in | Any email. The code is shown on the page | `dave@example.com`. The code is printed in the terminal |
+| What they do | Film with the guide, see a price range, send | See the quotes that came in, then approve, edit or call. Or film at the customer's house |
+| Page | `page/index.html`, then `page/film.html` | `page/owner.html` |
+
+**Try both:** send a film as a customer, then open it as Dave. Without a key, the call plays a saved one, without sound: the AI's words and answers from two real calls, over a sample film made of photos. Dave also starts with two sample jobs written from the owners' calls (T1 02:56, T1 08:49).
 
 **With the real AI:** copy `.env.example` to `.env`, add an OpenAI key, and run `uv run --env-file .env backend/server.py`. A phone needs https: `cloudflared tunnel --url http://127.0.0.1:8100` gives a temporary address.
 
@@ -28,7 +38,7 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 | `backend/decision_table.json`, `questions.py`, `price.py` | The pricing table, its warnings, the price and the range |
 | `backend/quote.py`, `pdf.py`, `mail.py`, `businesses.json` | The quote, the emails, and each company's details and rates |
 | `backend/storage.py`, `schema.sql`, `uploads.py`, `sample_jobs.py` | Saves and loads in SQLite; films from the phone; the sample jobs |
-| `page/` | `index.html` landing page, `film.html` the customer's film, `owner.html` the owner; `yard.js` draws the tree with [three.js](https://threejs.org); photos: `photos/CREDITS.md` |
+| `page/` | The pages of both sides; `yard.js` draws the tree with [three.js](https://threejs.org); photos: `photos/CREDITS.md` |
 | `tests/` | The rules and the whole flow with a pretend AI; `tests/live/` runs the real one |
 | `.github/workflows/`, `deploy/` | Checks, versions and deployment |
 
@@ -46,7 +56,9 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 
 ## From merge to live
 
-Every pull request to main is checked, and the tests run the whole flow without a key. Every change on main is checked again and becomes a version, such as `v5`. Deploying is by hand: Actions > Deploy > Run workflow, and type a version. For now the server is a **mock**, a temporary machine of GitHub's.
+Every pull request to main is checked, and the tests run the whole flow without a key. Every change on main is checked again and becomes a version, such as `v5`. Deploying is by hand: Actions > Deploy > Run workflow, and type a version. One deploy brings up both sides.
+
+**What you see after a deploy:** a green run, and no address to open. For now the server is a **mock**, a temporary machine of GitHub's: it starts the version, checks that the customer's page opens over https, and is deleted. To use the app, start it as above. On a real server, customers would open `https://<domain>/?company=dave` and Dave `https://<domain>/owner.html`.
 
 | In seconds | Measured | On a real server |
 |---|---|---|
