@@ -27,7 +27,7 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 | `backend/checklist.py`, `height.py` | What to collect, and the score; the height from steps and angles |
 | `backend/decision_table.json`, `questions.py`, `price.py` | The pricing table, its warnings, the price and the range |
 | `backend/quote.py`, `pdf.py`, `mail.py`, `businesses.json` | The quote, the emails, and each company's details and rates |
-| `backend/storage.py`, `schema.sql`, `uploads.py`, `sample_jobs.py` | Saves and loads in SQLite; films from the phone; the sample jobs |
+| `backend/storage.py`, `tables/`, `uploads.py`, `sample_jobs.py` | Saves and loads in SQLite; the tables, and every change to them; films from the phone; the sample jobs |
 | `page/` | `index.html` landing page, `film.html` the customer's film, `owner.html` the owner; `yard.js` draws the tree with [three.js](https://threejs.org); photos: `photos/CREDITS.md` |
 | `tests/` | The rules and the whole flow with a pretend AI; `tests/live/` runs the real one |
 | `.github/workflows/`, `deploy/` | Checks, versions and deployment |
@@ -52,7 +52,7 @@ Every pull request to main is checked, and the tests run the whole flow without 
 |---|---|---|
 | CI on the merge: lint, format, types, tests, image, save the version | [55 cold](https://github.com/Amirshrim/treez/actions/runs/52997431664), [47 warm](https://github.com/Amirshrim/treez/actions/runs/52997750327) | same |
 | Of these: types; tests; build the image; save it | 6; 4; 16; 13 cold, 1; 4; 12; 6 warm | same |
-| [Deploy](https://github.com/Amirshrim/treez/actions/runs/52997873314): download and start. A changed table needs an empty disk: there are no migrations yet | 15 | 10, estimated |
+| [Deploy](https://github.com/Amirshrim/treez/actions/runs/52997873314): download and start. Table changes run once, when the new version starts, after a copy is saved | 15 | 10, estimated |
 | Health check over https | under 1 | 5, estimated |
 | [Rollback](https://github.com/Amirshrim/treez/actions/runs/52997956606): deploy the older version | 16 | 10, estimated |
 
