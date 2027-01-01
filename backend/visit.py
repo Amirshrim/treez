@@ -16,6 +16,7 @@ import storage
 from customers import User, typed_details
 from film_check import MAX_AUDIO, CheckFailed, Picture, check, listen
 from owner import sent_job, view
+from payment import must_be_open
 from saved_call import keep_sample_film, no_key
 from uploads import MAX_PICTURE, PICTURE_START, receive_video
 
@@ -33,6 +34,7 @@ def start(body: User, request: Request):
     The details are always typed: we never fill them from what the customer gave another company.
     """
     business = logins.owner(request)
+    must_be_open(business)
     job = storage.add_request(body.email, typed_details(body), business["link"], visit=True)
     storage.update_request(job["id"], sent_at=time.time())
     return {"number": job["id"]}

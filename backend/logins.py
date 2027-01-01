@@ -2,6 +2,7 @@
 
 Three kinds of login, each with its own cookie:
 "customer" opens one request, to film it. "my" opens all the requests of one customer. "owner" opens one company.
+A "signup" code opens nothing: it holds the details of a new company until its owner types it.
 Codes and logins are in the database, so a new version of treez logs nobody out.
 """
 
@@ -17,26 +18,24 @@ CODE_SECONDS = 10 * 60
 
 
 def new_code(kind, who):
-    """A code to email. "who" is what it opens: a customer number or a company link."""
+    """A code to email. "who" is what it opens: a customer number, a company link, or a new company's details."""
     code = storage.new_code()
     storage.add_login(code, f"{kind} code", who, CODE_SECONDS)
     return code
 
 
-def check(code, kind, request: Request):
-    """Returns what an emailed code opens. A request's own code works for a week, and every other code works once."""
+def check(code, request: Request, *kinds):
+    """Returns the kind of an emailed code and what it opens. A request's own code works for a week, and every other code works once."""
     limits.count("code tries", limits.visitor(request), "Too many tries. Please wait 15 minutes.")
     code = code.strip().upper()
-    if kind == "customer":
-        job = storage.request_by_code(code)
-        who = job and job["id"]
-        if job:
-            storage.keep_details(job)
-    else:
+    if "customer" in kinds and (job := storage.request_by_code(code)):
+        storage.keep_details(job)
+        return "customer", job["id"]
+    for kind in kinds:
         who = storage.use_code(code, f"{kind} code")
-    if who is None:
-        raise HTTPException(401, "That code didn't match.")
-    return who
+        if who is not None:
+            return kind, who
+    raise HTTPException(401, "That code didn't match.")
 
 
 def sign_in(kind, who, request: Request, response: Response):
@@ -49,7 +48,7 @@ def sign_in(kind, who, request: Request, response: Response):
 
 def enter(kind, code, request: Request, response: Response):
     """Checks a code and signs in."""
-    who = check(code, kind, request)
+    _, who = check(code, request, kind)
     sign_in(kind, who, request, response)
     return who
 

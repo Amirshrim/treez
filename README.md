@@ -31,11 +31,12 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 | File | What it does |
 |---|---|
 | `backend/server.py`, `customers.py` | The customer's side: sign in, film, height, send |
-| `backend/owner.py`, `visit.py`, `login.py` | The owner's side; filming at the customer's house; codes and logins |
+| `backend/owner.py`, `visit.py`, `logins.py`, `limits.py` | The owner's side; filming at the customer's house; codes and logins; how much each visitor and company may do |
 | `backend/call.py`, `prompts.py`, `saved_call.py` | One live call and what we tell the AI; a call without a key |
 | `backend/film_check.py` | The agent that fills the table from a plain film or a voice recording |
 | `backend/checklist.py`, `height.py` | What to collect, and the score; the height from steps and angles |
 | `backend/decision_table.json`, `questions.py`, `price.py` | The pricing table, its warnings, the price and the range |
+| `backend/signup.py`, `payment.py` | A new company signs up at `/signup.html`, and pays in a test without money |
 | `backend/quote.py`, `pdf.py`, `mail.py`, `businesses.json` | The quote, the emails, and each company's details and rates |
 | `backend/storage.py`, `tables/`, `uploads.py`, `sample_jobs.py` | Saves and loads in SQLite; the tables, and every change to them; films from the phone; the sample jobs |
 | `page/` | The pages of both sides; `yard.js` draws the tree with [three.js](https://threejs.org); photos: `photos/CREDITS.md` |
@@ -52,7 +53,9 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 - **Failures.** Starting a call is tried twice more. If a call breaks, the film and the answers so far are kept and can still be sent. If the agent can't check a visit's film, the salesperson records by voice, or answers on the page. A visit shows no price until every question is answered.
 - **Getting worse.** We keep the AI's answer next to Dave's, so the share he corrects would show it. Nothing counts that yet.
 
-**Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. That needs more than one call at a time, Postgres, and a store for films. Now one run allows 6 calls of 3 minutes. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
+**Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. The AI stops at 10 uses a day for one company and 20 for all, about $4.40; `AI_USES_A_DAY` changes that. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
+
+**Many companies at once:** tried with 1,000 companies and 40,000 films on a 4-core computer. With 110 people on the site, a page or a list usually opened within 20 ms, so one server with SQLite is enough. A real launch still needs a large disk for the films and a mail service instead of Gmail.
 
 ## From merge to live
 
@@ -94,4 +97,4 @@ The first three were in prototypes, before this repository's first commit.
 
 ## Time and what's next
 
-Started 11:26 on 2026-12-31 (Israel time), about 9 hours so far: 5 on Second Look, 4 on treez. **Cut:** a native iPhone app, booking, payments. **Breaks first:** the height on real yards, because steps and slopes vary. It hasn't been compared with a known height yet. **Next week:** film real trees with both owners and compare with what they find on site.
+Started 11:26 on 2026-12-31 (Israel time), about 9 hours so far: 5 on Second Look, 4 on treez. **Cut:** a native iPhone app, booking, real payments. **Breaks first:** the height on real yards, because steps and slopes vary. It hasn't been compared with a known height yet. **Next week:** film real trees with both owners and compare with what they find on site.

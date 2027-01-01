@@ -125,6 +125,13 @@ def update_business(link, **changes):
         raise Taken from error
 
 
+def keep_payment(link, before, paid_until):
+    """Saves a payment. Returns False if another one came in since "before" was read, so two quick taps can't pay twice."""
+    with database() as db:
+        changed = db.execute("UPDATE businesses SET paid_until = ? WHERE link = ? AND paid_until = ?", (paid_until, link, before))
+        return changed.rowcount == 1
+
+
 # ---------- Logins and limits ----------
 def add_login(secret, kind, who, seconds):
     with database() as db:
