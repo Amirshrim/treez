@@ -1,0 +1,7 @@
+/* A column of panels on a photo: the owner's page and the customer's list of requests */
+.scene::after{content:"";position:absolute;inset:0;background:rgba(6,14,9,.35)}
+main{max-width:680px;margin:auto;padding:22px 14px 60px;display:grid;gap:14px}
+h2{font-size:23px;line-height:1.15}
+.signin{max-width:460px;padding-top:26vh}
+.signin form{display:grid;gap:14px}
+.white{background:#fff}
