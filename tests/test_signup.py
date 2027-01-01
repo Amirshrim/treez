@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 
 import mail
 import server
-import signup
 import storage
 from payment import FREE_DAYS, PAID_DAYS, PRICE
 from test_backend import KAREN, OAK, film_and_send
@@ -157,11 +156,6 @@ def test_new_rates_change_only_my_company(phone):
     assert phone.post("/rates", json=new | {"link": "dave", "paid_until": 9e9}).status_code == 200  # only the rates are read
     assert phone.get("/rates").json() == new and phone.get("/payment").json()["paid_until"] == paid_until
     assert storage.find_business("dave") == dave
-
-
-def test_too_many_open_sign_ups_are_stopped(phone, monkeypatch):
-    monkeypatch.setattr(signup, "MAX_WAITING", 1)
-    assert [phone.post("/signup", json=NEW).status_code for _ in range(2)] == [200, 429]
 
 
 def test_with_a_mail_account_the_code_is_only_in_the_email(phone, monkeypatch):

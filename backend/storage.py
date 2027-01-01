@@ -1,7 +1,8 @@
 """Saves and loads everything: one SQLite file and a folder of videos.
 
 The tables are in backend/tables. To change them, add a file with the next number, and end each command in it with a
-semicolon. Never edit an old file, because it already ran on the companies' data. A change may only add, so the version before it still works after a rollback.
+semicolon. Never edit an old file, because it already ran on the companies' data. A change may only add, so the version
+before it still works after a rollback.
 """
 
 import json
@@ -37,12 +38,22 @@ def database():
 
 
 def prepare():
-    """Runs when the backend starts: brings the tables up to date and deletes old videos."""
+    """Runs when the backend starts: brings the tables up to date."""
     videos().mkdir(parents=True, exist_ok=True)
+    with database() as db:
+        db.execute("PRAGMA journal_mode = WAL")  # saving doesn't wait for whoever is reading, and the other way around
     update_tables()
+
+
+def clean_up():
+    """Runs every hour: deletes old videos, logins that ended, and uses that no longer count."""
+    now = time.time()
     for video in videos().iterdir():
-        if time.time() - video.stat().st_mtime > VIDEO_DAYS * DAY:
+        if now - video.stat().st_mtime > VIDEO_DAYS * DAY:
             video.unlink()
+    with database() as db:
+        db.execute("DELETE FROM logins WHERE expires < ?", (now,))
+        db.execute("DELETE FROM uses WHERE at < ?", (now - DAY,))
 
 
 def update_tables():
@@ -121,6 +132,35 @@ def keep_payment(link, before, paid_until):
         return changed.rowcount == 1
 
 
+# ---------- Logins and limits ----------
+def add_login(secret, kind, who, seconds):
+    with database() as db:
+        db.execute("INSERT INTO logins (secret, kind, who, expires) VALUES (?, ?, ?, ?)", (secret, kind, json.dumps(who), time.time() + seconds))
+
+
+def find_login(secret, kind):
+    with database() as db:
+        row = db.execute("SELECT who FROM logins WHERE secret = ? AND kind = ? AND expires > ?", (secret, kind, time.time())).fetchone()
+        return json.loads(row["who"]) if row else None
+
+
+def use_code(code, kind):
+    """Like find_login, and deletes the code in the same step, so it can't work twice."""
+    with database() as db:
+        row = db.execute("DELETE FROM logins WHERE secret = ? AND kind = ? AND expires > ? RETURNING who", (code, kind, time.time())).fetchone()
+        return json.loads(row["who"]) if row else None
+
+
+def add_use(what, who, most, seconds):
+    """Counts one use. Returns False, and counts nothing, if there were already this many in the last seconds."""
+    with database() as db:
+        now = time.time()
+        return db.execute(
+            "INSERT INTO uses (what, who, at) SELECT ?, ?, ? WHERE (SELECT count(*) FROM uses WHERE what = ? AND who = ? AND at > ?) < ?",
+            (what, who, now, what, who, now - seconds, most),
+        ).rowcount == 1  # fmt: skip
+
+
 # ---------- Customers and their requests ----------
 def find_customer(email):
     """A customer who already typed an emailed code, so the details are really theirs."""
@@ -152,25 +192,24 @@ def _read(row):
     return dict(row) | {"found": json.loads(row["found"]), "answers": json.loads(row["answers"])} if row else None
 
 
-# A request without its own details was made by the version before them, after a rollback
-WITH_CUSTOMER = """SELECT requests.*, email, coalesce(customer_name, name) AS name, coalesce(customer_phone, phone) AS phone,
-    coalesce(customer_address, address) AS address FROM requests JOIN customers ON customers.id = customer_id"""
+WITH_EMAIL = """SELECT requests.*, customer_name AS name, customer_phone AS phone, customer_address AS address, email
+    FROM requests JOIN customers ON customers.id = customer_id"""
 
 
 def request_by_code(code):
     """A visit has no code to type: the company filmed it."""
     with database() as db:
         fresh = time.time() - CODE_DAYS * DAY
-        return _read(db.execute(f"{WITH_CUSTOMER} WHERE code = ? AND created_at > ? AND visit = 0", (code, fresh)).fetchone())
+        return _read(db.execute(f"{WITH_EMAIL} WHERE code = ? AND created_at > ? AND visit = 0", (code, fresh)).fetchone())
 
 
 def load_request(number):
     """For the customer who is filming it, and for our own use. A company goes through sent_request."""
     with database() as db:
-        return _read(db.execute(f"{WITH_CUSTOMER} WHERE requests.id = ?", (number,)).fetchone())
+        return _read(db.execute(f"{WITH_EMAIL} WHERE requests.id = ?", (number,)).fetchone())
 
 
-SENT_TO = f"{WITH_CUSTOMER} WHERE business = ? AND sent_at IS NOT NULL"  # all that a company may see
+SENT_TO = f"{WITH_EMAIL} WHERE business = ? AND sent_at IS NOT NULL"  # all that a company may see
 
 
 def sent_request(number, business):
@@ -189,7 +228,7 @@ def requests_of(customer):
     with database() as db:
         fresh = time.time() - CODE_DAYS * DAY
         rows = db.execute(
-            f"{WITH_CUSTOMER} WHERE customer_id = ? AND (sent_at IS NOT NULL OR created_at > ?) ORDER BY created_at DESC", (customer, fresh)
+            f"{WITH_EMAIL} WHERE customer_id = ? AND (sent_at IS NOT NULL OR created_at > ?) ORDER BY created_at DESC", (customer, fresh)
         )
         return [_read(row) for row in rows]
 
@@ -200,10 +239,29 @@ def keep_quote(number, price, pdf):
         return db.execute("UPDATE requests SET price = ?, pdf = ? WHERE id = ? AND price IS NULL", (price, pdf, number)).rowcount == 1
 
 
+def _put_aside(db, number, found):
+    """Moves new pictures to their own table and leaves the address of each one, so a company's list stays light."""
+    light = {}
+    for item, detail in found.items():
+        if (detail["picture"] or "").startswith("data:"):
+            db.execute("INSERT OR REPLACE INTO pictures (request_id, item, picture) VALUES (?, ?, ?)", (number, item, detail["picture"]))
+            detail = detail | {"picture": f"jobs/{number}/pictures/{item}"}
+        light[item] = detail
+    return light
+
+
+def find_picture(number, item):
+    with database() as db:
+        row = db.execute("SELECT picture FROM pictures WHERE request_id = ? AND item = ?", (number, item)).fetchone()
+        return row["picture"] if row else None
+
+
 def update_request(number, **changes):
     """Saves the given columns of one request."""
-    values = [json.dumps(value) if isinstance(value, dict) else value for value in changes.values()]
     with database() as db:
+        if "found" in changes:
+            changes["found"] = _put_aside(db, number, changes["found"])
+        values = [json.dumps(value) if isinstance(value, dict) else value for value in changes.values()]
         db.execute(f"UPDATE requests SET {', '.join(f'{column} = ?' for column in changes)} WHERE id = ?", (*values, number))
 
 

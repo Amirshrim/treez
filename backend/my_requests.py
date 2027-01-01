@@ -2,17 +2,19 @@
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 
+import limits
+import logins
 import mail
 import storage
-from login import logins
 from owner import PRIVATE, Code, Email
 
 router = APIRouter()
 
 
 @router.post("/my/code")
-def ask_for_code(body: Email, background: BackgroundTasks):
+def ask_for_code(body: Email, request: Request, background: BackgroundTasks):
     """Emails the customer a code. The answer is the same for an unknown email. A company's code opens only the request it was sent for."""
+    limits.count_code(request, body.email)
     customer = storage.find_customer(body.email)
     if customer:
         code = logins.new_code("my", customer["id"])

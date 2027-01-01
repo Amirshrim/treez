@@ -1,21 +1,24 @@
 """The owner's side: signing in, the films they got, the suggested price, their decision, and the quote that goes out."""
 
+from base64 import b64decode
 from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+import limits
+import logins
 import mail
 import storage
 from height import Reading, height_detail, measure
-from login import logins
 from payment import status
 from pdf import draw_quote
 from price import price_options, questions_for, wires_are_cleared
 from questions import FACTORS, keep_valid, warnings
 from quote import quote_sections, wood_note, write_message, write_owner_message
 from saved_call import no_key
+from uploads import PICTURE_START
 
 router = APIRouter()
 PRIVATE = {"Cache-Control": "no-store"}  # the browser asks us again each time, so a film or a quote can't outlive the login
@@ -40,8 +43,9 @@ class Approval(BaseModel):
 
 
 @router.post("/owner/code")
-def ask_for_code(body: Email, background: BackgroundTasks):
+def ask_for_code(body: Email, request: Request, background: BackgroundTasks):
     """Emails the owner a code. The answer is the same for an unknown email, and the email goes out after it, so nobody can find out who uses treez."""
+    limits.count_code(request, body.email)
     business = storage.find_business_by_email(body.email)
     if business:
         code = logins.new_code("owner", business["link"])
@@ -119,6 +123,15 @@ def video(number: int, request: Request):
     return FileResponse(storage.videos() / name, headers=PRIVATE)
 
 
+@router.get("/jobs/{number}/pictures/{item}")
+def picture(number: int, item: str, request: Request):
+    """What the customer filmed, for one answer."""
+    saved = storage.find_picture(sent_job(number, logins.owner(request))["id"], item)
+    if saved is None:
+        raise HTTPException(404, "There is no picture.")
+    return Response(b64decode(saved.removeprefix(PICTURE_START)), media_type="image/jpeg", headers=PRIVATE)
+
+
 @router.get("/jobs/{number}/quote.pdf")
 def quote_file(number: int, request: Request):
     job = sent_job(number, logins.owner(request))
@@ -149,7 +162,7 @@ def approve(number: int, body: Approval, request: Request):
         raise HTTPException(409, "Answer what is still open first.")
     answers = {"job": "Removal"} | job["answers"]
     sections = quote_sections(answers, body.price, body.with_crane, business["rates"], option["price"])
-    pdf = draw_quote(business, str(job["quote_number"] or number), date.today(), job, sections, body.price, wood_note(answers))
+    pdf = draw_quote(business, str(job["quote_number"]), date.today(), job, sections, body.price, wood_note(answers))
     if not storage.keep_quote(number, body.price, pdf):
         raise HTTPException(409, "The quote already went out.")
     delivered = mail.send(job["email"], f"Your quote from {business['name']}", write_message(answers, body.price, body.with_crane, business), pdf)

@@ -33,7 +33,7 @@ businesses (link, email, rates, paid until) ──< requests (details, film, ans
 | File | What it does |
 |---|---|
 | `backend/server.py`, `customers.py`, `my_requests.py` | The customer's side: sign in, film, height, send; her requests to all companies |
-| `backend/owner.py`, `visit.py`, `login.py` | The owner's side; filming at the customer's house; codes and logins |
+| `backend/owner.py`, `visit.py`, `logins.py`, `limits.py` | The owner's side; filming at the customer's house; codes and logins; how much each visitor and company may do |
 | `backend/call.py`, `prompts.py`, `saved_call.py` | One live call and what we tell the AI; a call without a key |
 | `backend/film_check.py` | The agent that fills the table from a plain film or a voice recording |
 | `backend/checklist.py`, `height.py` | What to collect, and the score; the height from steps and angles |
@@ -56,7 +56,9 @@ businesses (link, email, rates, paid until) ──< requests (details, film, ans
 - **Failures.** Starting a call is tried twice more. If a call breaks, the film and the answers so far are kept and can still be sent. If the agent can't check a visit's film, the salesperson records by voice, or answers on the page. A visit shows no price until every question is answered.
 - **Getting worse.** We keep the AI's answer next to Dave's, so the share he corrects would show it. Nothing counts that yet.
 
-**Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. That needs more than one call at a time, Postgres, and a store for films. Now one run allows 6 calls of 3 minutes. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
+**Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. The AI stops at 4 uses a day for one film, 10 for one company and 20 for all, about $4.40; `AI_USES_A_DAY` changes that. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
+
+**Many companies at once:** tried with 1,000 made-up companies and 40,000 requests on a 4-core computer. With 110 simulated people on the site, a page or a list usually opened within 20 ms, so one server with SQLite is enough. A real launch still needs a large disk for the films and a mail service instead of Gmail.
 
 ## From merge to live
 

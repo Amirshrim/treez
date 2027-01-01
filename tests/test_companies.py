@@ -12,7 +12,7 @@ import server
 import storage
 from businesses import EXAMPLES
 from price import price_range
-from test_backend import KAREN, OAK, SITE, film_and_send, filmed, log_in, log_in_as_owner
+from test_backend import KAREN, OAK, SITE, film_and_send, filmed, last_code, log_in, log_in_as_owner
 
 EMILY = {"name": "Emily Carter", "email": "emily@example.com", "phone": "555 0148", "address": "12 Maple St"}
 READY = OAK | {"wires": "Near or touching"}
@@ -42,7 +42,7 @@ def customer(email):
     """Someone who signed in to see all their requests."""
     phone = browser()
     phone.post("/my/code", json={"email": email})
-    code = next(reversed(server.logins.codes))
+    code = last_code()
     assert phone.post("/my/login", json={"code": code}).status_code == 200
     return phone
 
@@ -77,16 +77,21 @@ def test_nothing_opens_without_a_login(method, path):
 
 @pytest.mark.parametrize("method, path", [one for one in ALL if "{number}" in one[1]])
 def test_a_number_of_someone_else_looks_like_one_that_does_not_exist(method, path):
-    """Dave's job has everything: a film, a quote and answers. Marcus and another customer get the same answer as for job 999."""
-    phone = browser()
-    number = film_and_send(phone, "dave", **READY)
+    """Dave's job has everything: a film, pictures, a quote. Marcus and another customer get the same answer as for job 999."""
+    path = path.replace("{item}", "trunk")
+    number = film_and_send(browser(), "dave", **READY)
+    found = storage.load_request(number)["found"]
+    found["trunk"]["picture"] = "data:image/jpeg;base64,AAAA"
+    storage.update_request(number, found=found)
     film_and_send(browser(), "ridge", EMILY, **READY)
     assert approve(owner("dave"), number).status_code == 200
     before = storage.load_request(number)
-    stranger = customer(EMILY["email"]) if path.startswith("/my") else owner("ridge")
+    mine, stranger = (customer(KAREN["email"]), customer(EMILY["email"])) if path.startswith("/my") else (owner("dave"), owner("ridge"))
     theirs, missing = (stranger.request(method, path.replace("{number}", str(one)), json=SAMPLE.get(path)) for one in (number, 999))
     assert theirs.status_code == missing.status_code == 404 and theirs.content == missing.content
     assert storage.load_request(number) == before
+    if method == "GET":
+        assert mine.get(path.replace("{number}", str(number))).status_code == 200  # so the 404 is about who asks
 
 
 def test_each_company_sees_only_its_own_requests():

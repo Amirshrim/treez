@@ -33,7 +33,7 @@ jobs:
         run: |
           echo "${{ github.token }}" | docker login ghcr.io --username ${{ github.actor }} --password-stdin
           docker compose pull --quiet
-      # The app creates any missing database tables when it starts. There are no other migrations yet.
+      # When the app starts, it first brings the database tables up to date.
       - name: Start the version
         run: docker compose up --detach --wait
       # Opens the page over https, as a phone does. --insecure: localhost has no public certificate.

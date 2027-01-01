@@ -7,9 +7,9 @@ import time
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
+import logins
 import mail
 import storage
-from login import logins
 
 FREE_DAYS = 30  # for every new company. With 0, a company pays before its first film
 PRICE = 30  # dollars

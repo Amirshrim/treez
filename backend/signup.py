@@ -7,13 +7,13 @@ import unicodedata
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+import limits
+import logins
 import mail
 import owner
 import storage
-from login import logins
 from payment import FREE_DAYS, PAID_DAYS, PRICE, status
 
-MAX_WAITING = 100  # sign-ups waiting for their code at one time, so nobody can send endless emails
 # What every new company starts with
 VALID_DAYS = 30
 TERMS = "Payment is due when the work is done."
@@ -49,7 +49,7 @@ def offer():
 
 
 @router.post("/signup")
-def sign_up(body: NewBusiness, background: BackgroundTasks):
+def sign_up(body: NewBusiness, request: Request, background: BackgroundTasks):
     """Emails a code. The company is saved only when the code comes back, so nobody can take someone else's email."""
     details = body.model_dump()
     for key in ("name", "owner", "phone"):
@@ -57,9 +57,8 @@ def sign_up(body: NewBusiness, background: BackgroundTasks):
         if not details[key]:
             raise HTTPException(422, "Please fill in the names and the phone.")
     if storage.find_business_by_email(body.email):
-        return owner.ask_for_code(owner.Email(email=body.email), background)  # its usual code, and the page doesn't say that we know it
-    if logins.waiting("signup") >= MAX_WAITING:
-        raise HTTPException(429, "Too many companies are signing up right now. Try again in a few minutes.")
+        return owner.ask_for_code(owner.Email(email=body.email), request, background)  # its usual code, and the page doesn't say that we know it
+    limits.count_code(request, body.email)
     code = logins.new_code("signup", details)
     # Without the typed name, because anyone can type any words and any email here
     text = f"Your code is {code}. It works once, for 10 minutes."
@@ -72,7 +71,7 @@ def sign_up(body: NewBusiness, background: BackgroundTasks):
 @router.post("/signup/confirm")
 def confirm(body: owner.Code, request: Request, response: Response):
     """Saves a new company and signs it in. A company we know typed its usual code, so it only signs in."""
-    kind, who = logins.check(body.code, "signup", "owner")
+    kind, who = logins.check(body.code, request, "signup", "owner")
     link = open_business(who) if kind == "signup" else who
     logins.sign_in("owner", link, request, response)
     return status(storage.find_business(link))
