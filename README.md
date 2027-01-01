@@ -55,7 +55,7 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 
 **Cost:** about 12 cents for a 95-second film, measured. 1,000 companies with 40 films a month (assumption) cost about $4,800 and pay $30,000. The AI stops at 4 uses a day for one film, 10 for one company and 20 for all, about $4.40; `AI_USES_A_DAY` changes that. Films stay in `data/` for 30 days; picture and sound go to OpenAI.
 
-**Many companies at once:** tried with 1,000 companies and 40,000 films on a 4-core computer. With 110 people on the site, a page or a list usually opened within 20 ms, so one server with SQLite is enough. A real launch still needs a large disk for the films and a mail service instead of Gmail.
+**Many companies at once:** tried with 1,000 made-up companies and 40,000 requests on a 4-core computer. With 110 simulated people on the site, a page or a list usually opened within 20 ms, so one server with SQLite is enough. A real launch still needs a large disk for the films and a mail service instead of Gmail.
 
 ## From merge to live
 
