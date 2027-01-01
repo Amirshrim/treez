@@ -12,7 +12,9 @@ A tree company's customer films the tree with a live AI guide and gets a price r
 | What they do | Film with the guide, see a price range, send | See the quotes that came in, then approve, edit or call. Or film at the customer's house |
 | Page | `page/index.html`, then `page/film.html` | `page/owner.html` |
 
-**Try both:** send a film as a customer, then open it as Dave. Without a key, the call plays a saved one, without sound: the AI's words and answers from two real calls, over a sample film made of photos. Dave also starts with two sample jobs written from the owners' calls (T1 02:56, T1 08:49).
+**Many companies share this one server.** `marcus@example.com` is a second company, with customers at `/?company=ridge`, and a new one joins at `/signup.html`. A customer can ask several companies, and sees all her requests at `/requests.html`.
+
+**Try both sides:** send a film as a customer, then open it as Dave. Without a key, the call plays a saved one, without sound: the AI's words and answers from two real calls, over a sample film made of photos. Dave also starts with two sample jobs written from the owners' calls (T1 02:56, T1 08:49).
 
 **With the real AI:** copy `.env.example` to `.env`, add an OpenAI key, and run `uv run --env-file .env backend/server.py`. A phone needs https: `cloudflared tunnel --url http://127.0.0.1:8100` gives a temporary address.
 
@@ -25,19 +27,19 @@ owner:    a plain film at the house ─> the agent fills the table, or a voice r
 phone ── picture and sound (WebRTC) ── gpt-live-1.2 ── gpt-6-luna picks answers from the table
   └── captions, video ── backend ── call.py or film_check.py ─> checklist.py ─> price.py ─> owner.py ─> quote.py, pdf.py
 
-customers (email is unique) ──< requests (company, code, film, the AI's answers, the owner's answers, price, PDF)      emails
+businesses (link, email, rates, paid until) ──< requests (details, film, answers, price, PDF) >── customers (email)      emails
 ```
 
 | File | What it does |
 |---|---|
-| `backend/server.py`, `customers.py` | The customer's side: sign in, film, height, send |
+| `backend/server.py`, `customers.py`, `my_requests.py` | The customer's side: sign in, film, height, send; her requests to all companies |
 | `backend/owner.py`, `visit.py`, `login.py` | The owner's side; filming at the customer's house; codes and logins |
 | `backend/call.py`, `prompts.py`, `saved_call.py` | One live call and what we tell the AI; a call without a key |
 | `backend/film_check.py` | The agent that fills the table from a plain film or a voice recording |
 | `backend/checklist.py`, `height.py` | What to collect, and the score; the height from steps and angles |
 | `backend/decision_table.json`, `questions.py`, `price.py` | The pricing table, its warnings, the price and the range |
 | `backend/signup.py`, `payment.py` | A new company signs up at `/signup.html`, free for 30 days, and then pays in a test without money |
-| `backend/quote.py`, `pdf.py`, `mail.py`, `businesses.json` | The quote, the emails, and each company's details and rates |
+| `backend/quote.py`, `pdf.py`, `mail.py`, `businesses.json` | The quote, the emails, and the two example companies |
 | `backend/storage.py`, `tables/`, `uploads.py`, `sample_jobs.py` | Saves and loads in SQLite; the tables, and every change to them; films from the phone; the sample jobs |
 | `page/` | The pages of both sides; `yard.js` draws the tree with [three.js](https://threejs.org); photos: `photos/CREDITS.md` |
 | `tests/` | The rules and the whole flow with a pretend AI; `tests/live/` runs the real one |
@@ -50,6 +52,7 @@ customers (email is unique) ──< requests (company, code, film, the AI's answ
 - **Wires.** A film never proves that there are none. Dave clears them, or calls the utility.
 - **Height.** Never from the AI. The customer counts steps from the trunk and aims the phone at the base and the top, twice; `height.py` calculates a range (assumed step 2.5 ft, error 15%). Offered only when the film shows no wires and a sound trunk.
 - **Voice.** If the guide says "step back" or "climb", the backend corrects it aloud. This is a word check, so it can miss a sentence.
+- **Each company sees only its own.** Every question to the database names the company, and another company's job answers "doesn't exist". `tests/test_companies.py` tries every address with someone else's number, also new ones.
 - **Failures.** Starting a call is tried twice more. If a call breaks, the film and the answers so far are kept and can still be sent. If the agent can't check a visit's film, the salesperson records by voice, or answers on the page. A visit shows no price until every question is answered.
 - **Getting worse.** We keep the AI's answer next to Dave's, so the share he corrects would show it. Nothing counts that yet.
 
