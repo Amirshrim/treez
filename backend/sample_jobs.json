@@ -9,21 +9,18 @@
       {"item": "access", "answer": "People only", "sure": true, "note": "The gate is about 42 inches wide"},
       {"item": "drag", "answer": "Long and sloped", "sure": true, "note": "About 150 feet to the street, with a slope"},
       {"item": "trunk", "answer": "Not sure", "sure": false, "note": "Base looks sound, the upper trunk isn't visible"},
-      {"item": "wires", "answer": "None", "sure": true, "note": "No wires seen in this film"},
       {"item": "stump", "answer": "Yes", "sure": true, "note": "Wants the stump ground out"},
       {"item": "haul", "answer": "Yes", "sure": true, "note": "Wants the wood taken away"}
     ],
     "other_things": ["There is a wasp nest in the tree"]
   },
   {
-    "about": "T1 08:49: he priced a removal from a kitchen-window picture, and a power line ran through the tree.",
-    "customer": {"name": "Power line (example)", "email": "line@example.com", "phone": "(555) 010-0162", "address": "Behind the kitchen window"},
+    "about": "T2 01:36: a pine over a pool enclosure. It was priced without a crane, because the homeowner wanted it cheaper, and the crane came on the second day.",
+    "customer": {"name": "Pine over a pool (example)", "email": "pine@example.com", "phone": "(555) 010-0162", "address": "By the pool enclosure"},
     "filmed": [
       {"item": "job", "answer": "Removal", "sure": true, "note": "Wants the whole tree removed"},
-      {"item": "wires", "answer": "Near or touching", "sure": true, "note": "A power line runs through the branches"},
-      {"item": "under", "answer": "Nothing", "sure": true, "note": "Open lawn under the tree"},
-      {"item": "stump", "answer": "No", "sure": true, "note": "The stump can stay"},
-      {"item": "haul", "answer": "Yes", "sure": true, "note": "Wants the wood taken away"}
-    ]
+      {"item": "under", "answer": "House, pool or fence", "sure": true, "note": "The pine stands over a pool enclosure"}
+    ],
+    "other_things": ["I want it cheaper, without a crane"]
   }
 ]

@@ -4,7 +4,7 @@ from itertools import product
 from math import ceil, floor
 from typing import Any
 
-from questions import CHECKS, FACTORS, TABLE
+from questions import CHECKS, FACTORS, TABLE, keep_valid
 
 HOURS_PER_DAY = 8  # assumption
 WIDEST_RANGE = 3  # a range whose high end is more than 3 times the low end says nothing, so we don't show it
@@ -61,11 +61,6 @@ def estimate(answers: dict[str, str], rates: dict[str, int], with_crane: bool) -
     }
 
 
-# Checks if a price may go out: there are no wires, or the utility was called.
-def wires_are_cleared(answers: dict[str, str], utility_called: bool) -> bool:
-    return answers.get("wires") == "None" or utility_called
-
-
 # Gives the estimates the owner can choose from. Unless he ruled out a crane, a removal gets both prices.
 def price_options(answers: dict[str, str], rates: dict[str, int]) -> list[dict[str, Any]]:
     if answers["job"] == "Trim" or answers.get("crane") == "No":
@@ -92,7 +87,7 @@ def with_guess(answers: dict[str, str], found: dict[str, dict[str, Any]]) -> dic
 # An unknown height can be any height, so the owner's first price is always inside. None when we know too little.
 # A small tree's range leaves out a crane, because a crane often costs more than the rest of the job. The customer's page says so.
 def price_range(found: dict[str, dict[str, Any]], rates: dict[str, int]) -> dict[str, Any] | None:
-    answers = with_guess({name: item["answer"] for name, item in found.items()}, found)
+    answers = with_guess(keep_valid({name: item["answer"] for name, item in found.items()}), found)
     if "job" not in answers:
         return None
     possible = {}
@@ -116,5 +111,4 @@ def price_range(found: dict[str, dict[str, Any]], rates: dict[str, int]) -> dict
         "feet": size.get("feet"),
         "guess": size.get("guess"),
         "no_crane": no_crane and answers["job"] == "Removal",
-        "wires": answers.get("wires") == "Near or touching",
     }

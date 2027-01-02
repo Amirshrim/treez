@@ -13,14 +13,14 @@ os.environ["DATA_FOLDER"] = tempfile.mkdtemp()  # before the backend is imported
 def fresh_data(monkeypatch, tmp_path):
     import server
     import storage
-    from businesses import add_example_businesses
+    from businesses import save_businesses
 
     for name in ("MAIL_USER", "MAIL_PASSWORD"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "not-a-real-key")
     monkeypatch.setattr(storage, "DATA", tmp_path)
     storage.prepare()
-    add_example_businesses()
+    save_businesses()
     server.filming.clear()
 
 

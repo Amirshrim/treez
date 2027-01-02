@@ -38,7 +38,7 @@ function drawFilm(job, card) {
 function drawSignIn() {
   signIn($('page'), 'owner', {
     title: 'Your films are waiting', text: 'For tree companies that use treez. We email you a code.', field: 'Your business email',
-    who: 'a company here', links: [['New here? Add your company', 'signup.html'], ['I need a quote for my tree', './']],
+    who: 'a company here', links: [['I need a quote for my tree', './']],
   }, open);
 }
 
@@ -122,7 +122,7 @@ function drawAnswers(job, card, video, draw) {
   if (card.hidden) return;
   make('h2', 'Change anything', card);
   const list = make('div', undefined, card);
-  const change = (answers, called = job.utility_called) => ask(`jobs/${job.id}`, { answers, utility_called: called }).then((fresh) => { if (fresh) { delete chosen[job.id]?.price; draw(fresh); } });
+  const change = (answers) => ask(`jobs/${job.id}`, { answers }).then((fresh) => { if (fresh) { delete chosen[job.id]?.price; draw(fresh); } });
   for (const name of Object.keys(job.labels)) {
     const item = job.found[name], row = make('div', undefined, list, { className: 'row' + (job.open.includes(name) ? ' open' : '') });
     if (item?.picture) make('img', undefined, row, { src: item.picture, alt: 'What the customer filmed' }); else make('i', '–', row);
@@ -138,12 +138,6 @@ function drawAnswers(job, card, video, draw) {
     pick.value = job.answers[name] || '';
     pick.onchange = () => pick.value && change({ [name]: pick.value });
     if (name === 'size') make('button', 'Measure it', side, { className: 'at', type: 'button' }).onclick = () => tryHeight((groups) => groups.length === 1 && change({ size: groups[0] }));
-    if (job.warnings[name]) make('p', job.warnings[name], side, { className: 'warn' });
-    if (name === 'wires' && job.answers.wires !== 'None') {
-      const label = make('label', undefined, side, { className: 'check' });
-      make('input', undefined, label, { type: 'checkbox', checked: job.utility_called }).onchange = (e) => change({}, e.target.checked);
-      label.append('I called the utility');
-    }
   }
   if (job.price_hidden) return;
   const option = Math.min(chosen[job.id]?.option || 0, job.options.length - 1);
@@ -162,17 +156,11 @@ function summary(job) {
   return job.open.length ? 'To decide: ' + job.open.map((name) => job.labels[name].toLowerCase()).join(', ') : 'Everything is answered';
 }
 function drawList(jobs) {
-  const { payment } = company;
   const visit = make('div', undefined, $('page'), { className: 'panel film-it' });
-  if (payment.open) {
-    make('h2', 'At a customer’s house?', visit);
-    make('p', 'Film the tree and talk. We fill your price table and ask only for what is missing.', visit);
-    make('button', 'Film a video for a quote', visit, { className: 'go', type: 'button' }).onclick = () => { visit.lastChild.remove(); drawVisit(visit); };
-  } else {
-    make('h2', 'Your page is closed', visit);
-    make('p', `For $${payment.price} it opens for ${payment.days} days, and new films can come in. You keep the jobs you already have.`, visit);
-    make('a', 'Open my page', visit, { className: 'go', href: 'signup.html#pay' });
-  }
+  make('h2', 'At a customer’s house?', visit);
+  make('p', 'Film the tree and talk. We fill your price table and ask only for what is missing.', visit);
+  make('button', 'Film a video for a quote', visit, { className: 'go', type: 'button' }).onclick = () => { visit.lastChild.remove(); drawVisit(visit); };
+  drawRates();
   for (const [title, fits] of GROUPS) {
     const group = jobs.filter(fits);
     if (!group.length && title !== GROUPS[0][0]) continue;
@@ -188,19 +176,33 @@ function drawList(jobs) {
   }
   const share = make('div', undefined, $('page'), { className: 'panel white' });
   make('h2', 'Your page for customers', share);
-  if (payment.open) {
-    const mine = `${location.origin}/?company=${payment.link}`;
-    make('a', mine, share, { href: mine });
-    if (payment.can_pay) { // its last week
-      make('p', `Open until ${new Date(payment.paid_until * 1000).toLocaleDateString('en-US', { dateStyle: 'long' })}.`, share, { className: 'soft' });
-      make('a', `Add ${payment.days} days`, share, { className: 'go', href: 'signup.html#pay' });
-    }
-  } else make('p', 'You get a link for your customers when you open it.', share, { className: 'soft' });
-  make('a', 'Change my rates', share, { className: 'quiet', href: 'signup.html#rates' });
+  const mine = `${location.origin}/?company=${company.link}`;
+  make('a', mine, share, { href: mine });
   const known = make('div', undefined, $('page'), { className: 'panel white' });
   make('h2', 'How exact is the height?', known);
   make('p', 'Measure something you know the height of, such as a building.', known);
   make('button', 'Try it', known, { className: 'go', type: 'button' }).onclick = () => tryHeight(() => {});
+}
+
+// A small line with the company's hourly rate. All its rates can be changed there
+function drawRates() {
+  const box = make('div', undefined, $('page'), { className: 'panel white rates' });
+  const line = make('p', `Your rate is ${dollars(company.rates.crew_hour)} an hour. `, box, { className: 'small' });
+  make('button', 'Change it here', line, { className: 'at', type: 'button' }).onclick = () => {
+    line.remove();
+    const form = make('form', undefined, box);
+    for (const [text, name] of [['Crew, for an hour', 'crew_hour'], ['Crane, for a job', 'crane'], ['Grinding a stump', 'stump'], ['Hauling the wood', 'haul']]) {
+      make('input', undefined, make('label', `${text}, in dollars`, form, { className: 'small' }), { name, type: 'number', min: 1, max: name === 'crew_hour' ? 10000 : 100000, step: 1, inputMode: 'numeric', required: true, value: company.rates[name] });
+    }
+    make('p', 'New rates change every price that you haven’t sent yet.', form, { className: 'small' });
+    const save = make('button', 'Save', form, { className: 'go', type: 'submit' });
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      save.disabled = true;
+      if (await ask('rates', Object.fromEntries(new FormData(form)))) { open(); return; }
+      save.disabled = false; save.textContent = "That didn't work. Tap to try again";
+    };
+  };
 }
 
 // Measures a height with this phone. use(groups) gets the answers of the table that fit it
@@ -238,7 +240,7 @@ async function open() {
   $('page').replaceChildren(); $('page').className = ''; scrollTo(0, 0);
   const job = answer.jobs.find((one) => `#${one.id}` === location.hash);
   const top = make('div', undefined, $('page'), { className: 'top' });
-  make('span', company.payment.name, top);
+  make('span', company.name, top);
   if (!job) { drawList(answer.jobs); return; }
   make('a', 'All jobs', top, { href: '#' });
   openJob(job);

@@ -31,7 +31,7 @@ class Visit {
       }
     } catch { this.draw('The camera did not open', 'Allow the camera and the microphone, then try again.', [['Close', () => this.close()]]); return; }
     this.start = performance.now();
-    this.draw('0:00', 'Walk around the tree and say what you see: the height, wires, the trunk, the way out, a crane, the stump and the wood.', [['Done', () => this.check()]]);
+    this.draw('0:00', 'Walk around the tree and say what you see: the height, the trunk, the way out, a crane, the stump and the wood.', [['Done', () => this.check()]]);
     this.takePicture();
     this.timer = setInterval(() => {
       const seconds = Math.floor((performance.now() - this.start) / 1000);
@@ -65,7 +65,7 @@ class Visit {
     if (!this.box) this.open();
     try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); this.record(); }
     catch { this.draw('The microphone did not open', 'Allow it and try again, or answer on the page.', [['Answer on the page', () => this.close()]]); return; }
-    this.draw('Listening…', 'Say the height, wires, what is under it, the trunk, the way out, who can get in, a crane, the stump and the wood.', [['Done', async () => {
+    this.draw('Listening…', 'Say the height, what is under it, the trunk, the way out, who can get in, a crane, the stump and the wood.', [['Done', async () => {
       this.draw('Reading it…', 'We put your words into the price table.');
       const sound = await this.stop();
       this.finish(await fetch(`visits/${this.number}/voice`, { method: 'POST', headers: { 'Content-Type': sound.type.split(';')[0] }, body: sound }).catch(() => null), true);

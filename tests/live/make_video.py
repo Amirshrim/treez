@@ -18,7 +18,7 @@ WHOLE = (0.5, 0.5, 1.0)  # the middle of the picture (across, down) and its size
 SHOTS = {
     "tree": [("tree", 16, WHOLE, WHOLE), ("wires", 12, (0.6, 0.5, 1.0), (0.5, 0.5, 1.0)), ("house", 14, (0.4, 0.5, 1.0), (0.6, 0.5, 1.0)),
              ("tree", 14, (0.46, 0.8, 0.4), (0.46, 0.85, 0.28)), ("gate", 14, WHOLE, WHOLE), ("yard", 16, (0.4, 0.5, 1.0), (0.6, 0.5, 1.0))],
-    "example": [("yard", 5, (0.4, 0.5, 1.0), (0.5, 0.5, 1.0)), ("wires", 5, (0.6, 0.5, 1.0), (0.5, 0.5, 1.0)), ("tree", 5, WHOLE, WHOLE),
+    "example": [("yard", 5, (0.4, 0.5, 1.0), (0.5, 0.5, 1.0)), ("tree", 5, WHOLE, WHOLE),
                 ("house", 5, (0.4, 0.5, 1.0), (0.6, 0.5, 1.0)), ("tree", 5, (0.46, 0.8, 0.4), (0.46, 0.85, 0.28)), ("gate", 5, WHOLE, WHOLE),
                 ("tree", 5, WHOLE, WHOLE)],
 }  # fmt: skip

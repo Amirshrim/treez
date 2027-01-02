@@ -66,7 +66,7 @@ def guess_detail(group: str):
     return {"answer": "Not sure", "guess": group, "state": "half", "note": f"The customer's guess: {group}", "picture": None}
 
 
-def may_measure(found):
-    """Measuring starts at the trunk, so only when the film clearly showed no wires and a sound trunk. The customer also checks by eye."""
-    wires, trunk = found.get("wires", {}), found.get("trunk", {})
-    return wires.get("seen") == "None" and trunk.get("seen") == "None seen" and bool(wires.get("clear") and trunk.get("clear"))
+def may_measure(found, near_wires):
+    """Measuring starts at the trunk, so only when the film clearly showed a sound trunk, and no wires came up. The customer also checks by eye."""
+    trunk = found.get("trunk", {})
+    return bool(trunk.get("seen") == "None seen" and trunk.get("clear") and not near_wires)

@@ -77,10 +77,6 @@ def videos():
 RATES = ("crew_hour", "crane", "stump", "haul")
 
 
-class Taken(Exception):
-    """Another company already has this link or this email."""
-
-
 def _business(row):
     """A company as the code uses it: its four rates are together, under "rates"."""
     if row is None:
@@ -108,28 +104,15 @@ def find_business_by_email(email):
 
 def add_business(business):
     columns = _columns(business)
-    try:
-        with database() as db:
-            db.execute(f"INSERT INTO businesses ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})", tuple(columns.values()))
-    except sqlite3.IntegrityError as error:
-        raise Taken from error
+    with database() as db:
+        db.execute(f"INSERT INTO businesses ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})", tuple(columns.values()))
 
 
 def update_business(link, **changes):
     """Saves the given columns of one company."""
     columns = _columns(changes)
-    try:
-        with database() as db:
-            db.execute(f"UPDATE businesses SET {', '.join(f'{column} = ?' for column in columns)} WHERE link = ?", (*columns.values(), link))
-    except sqlite3.IntegrityError as error:
-        raise Taken from error
-
-
-def keep_payment(link, before, paid_until):
-    """Saves a payment. Returns False if another one came in since "before" was read, so two quick taps can't pay twice."""
     with database() as db:
-        changed = db.execute("UPDATE businesses SET paid_until = ? WHERE link = ? AND paid_until = ?", (paid_until, link, before))
-        return changed.rowcount == 1
+        db.execute(f"UPDATE businesses SET {', '.join(f'{column} = ?' for column in columns)} WHERE link = ?", (*columns.values(), link))
 
 
 # ---------- Logins and limits ----------

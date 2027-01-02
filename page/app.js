@@ -105,8 +105,9 @@ function onMessage(message) {
   if (message.picture) { seen[message.picture] = takePicture(); call.sendPicture(message.picture, seen[message.picture]); }
   if (message.found) {
     found[message.found.id] = { ...message.found, picture: seen[message.found.moment] };
-    score = message.score; range = message.range; mayMeasure = message.measure; drawScore(); navigator.vibrate?.(30);
+    score = message.score; range = message.range; drawScore(); navigator.vibrate?.(30);
   }
+  if ('measure' in message) mayMeasure = message.measure;
   if (message.found || message.next) drawChips(message.next);
 }
 function onEnd(problem) {
@@ -162,11 +163,10 @@ function drawEstimate() {
   const dollars = (n) => '$' + n.toLocaleString('en-US');
   $('estimate-top').textContent = range ? 'Probably between' : 'No price range yet';
   $('estimate-price').textContent = range ? `${dollars(range.low)} and ${dollars(range.high)}` : '';
-  const wires = range?.wires ? `We saw wires near it, so ${owner} checks them first.` : `${owner} checks your film and confirms the price.`;
   const height = range?.feet ? `for a tree of about ${range.feet[0]} to ${range.feet[1]} ft` : range?.guess ? `for a tree of ${range.guess[0].toLowerCase()}${range.guess.slice(1)}, as you guessed` : 'and we don’t know the height, so the range is wide';
   const crane = range?.no_crane ? ` It doesn’t include a crane. If this tree needs one, ${owner} will tell you.` : '';
   $('estimate-text').textContent = range
-    ? `This is a first estimate, not a quote, ${height}.${crane} ${wires}`
+    ? `This is a first estimate, not a quote, ${height}.${crane} ${owner} checks your film and confirms the price.`
     : `We need ${found.size ? 'a few more details' : 'the height, or more details,'} for one. Film again, or send it now and ${owner} will work out the price.`;
 }
 function showResult(problem) {

@@ -21,11 +21,9 @@ import logins
 import mail
 import my_requests
 import owner
-import payment
-import signup
 import storage
 import visit
-from businesses import FIRST, add_example_businesses
+from businesses import FIRST, save_businesses
 from call import Call
 from checklist import ITEMS, answers_of, score_of
 from customers import User, details_of
@@ -71,14 +69,12 @@ async def cleaning(_app):
 
 
 storage.prepare()
-add_example_businesses()
+save_businesses()
 add_sample_jobs()
 app = FastAPI(lifespan=cleaning, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(owner.router)
 app.include_router(visit.router)
 app.include_router(my_requests.router)
-app.include_router(signup.router)
-app.include_router(payment.router)
 
 
 def find_business(link):
@@ -90,9 +86,9 @@ def find_business(link):
 
 @app.get("/company")
 def company(link: str = FIRST):
-    """Whose landing page this is, and if the company takes films now."""
+    """Whose landing page this is."""
     business = find_business(link)
-    return {key: business[key] for key in ("link", "owner", "name", "phone")} | {"open": payment.is_open(business)}
+    return {key: business[key] for key in ("link", "owner", "name", "phone")}
 
 
 @app.post("/user")
@@ -105,7 +101,6 @@ def user(body: User):
 def request_quote(body: QuoteRequest, request: Request):
     """Opens a guided film for a customer, and emails the code that starts it. The code also makes a new email a new user."""
     business = find_business(body.business)
-    payment.must_be_open(business)
     details = details_of(body)
     limits.count_code(request, body.email)
     code = storage.add_request(body.email, details, business["link"])["code"]
@@ -158,7 +153,7 @@ async def save_video(request: Request):
 def save_height(body: Measurement, request: Request):
     """The customer measured the tree after the film. Returns the new score and price range, or why to measure again."""
     job = logins.customer(request)
-    if job["sent_at"] or not may_measure(job["found"]):
+    if job["sent_at"] or not may_measure(job["found"], job["near_wires"]):
         raise HTTPException(409, "This tree shouldn't be measured from close by.")
     result = measure(body.readings)
     if isinstance(result, str):
@@ -228,6 +223,7 @@ async def call(phone: WebSocket):
             print("A film without the guide:", used_up, flush=True)
             await phone.send_json({"alone": FILM_ALONE[talk.language]})
             return
+        talk.list.near_wires = bool(job["near_wires"])
         running = asyncio.create_task(talk.run(start["offer"]))
         listening = asyncio.create_task(listen(phone, talk))
         await asyncio.wait([running, listening], return_when=asyncio.FIRST_COMPLETED)
@@ -265,6 +261,7 @@ def keep(job, checklist):
     if checklist.found:
         score = int(checklist.score() + 0.5)
         storage.update_request(job["id"], found=checklist.found, answers=checklist.answers(), score=score)
+    storage.update_request(job["id"], near_wires=checklist.near_wires)
     known = job["other_things"]  # from an earlier call. They stay, because she may not say them again
     if new := [thing for thing in checklist.other_things if thing["note"] not in [old["note"] for old in known]]:
         storage.update_request(job["id"], other_things=known + new)

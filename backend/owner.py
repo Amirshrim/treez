@@ -12,10 +12,9 @@ import logins
 import mail
 import storage
 from height import Reading, height_detail, measure
-from payment import status
 from pdf import draw_quote
-from price import price_options, questions_for, wires_are_cleared, with_guess
-from questions import FACTORS, keep_valid, warnings
+from price import price_options, questions_for, with_guess
+from questions import FACTORS, keep_valid
 from quote import quote_sections, wood_note, write_message, write_owner_message
 from saved_call import no_key
 from uploads import PICTURE_START
@@ -34,7 +33,15 @@ class Code(BaseModel):
 
 class Change(BaseModel):
     answers: dict[str, str] = {}
-    utility_called: bool = False
+
+
+class Rates(BaseModel):
+    """In whole dollars, as price.py uses them."""
+
+    crew_hour: int = Field(gt=0, le=10_000)
+    crane: int = Field(gt=0, le=100_000)
+    stump: int = Field(gt=0, le=100_000)
+    haul: int = Field(gt=0, le=100_000)
 
 
 class Approval(BaseModel):
@@ -69,15 +76,11 @@ def sent_job(number: int, business):
 
 def view(job, business):
     """Everything the owner's page shows about one job."""
-    shown = {
-        name: job[name]
-        for name in ("id", "name", "email", "phone", "address", "found", "answers", "other_things", "utility_called", "price", "visit")
-    }
-    answers = {"job": "Removal"} | job["answers"]
+    shown = {name: job[name] for name in ("id", "name", "email", "phone", "address", "found", "answers", "other_things", "price", "visit")}
+    answers = {"job": "Removal"} | keep_valid(job["answers"])  # an answer from an older table doesn't count
     asked = questions_for(answers)
     # The crane may stay open, because then he sees the price both ways
-    unsure = [name for name in asked if name not in ("crane", "wires") and job["answers"].get(name, "Not sure") == "Not sure"]
-    still_open = ([] if wires_are_cleared(answers, job["utility_called"]) else ["wires"]) + unsure
+    still_open = [name for name in asked if name != "crane" and answers.get(name, "Not sure") == "Not sure"]
     # At the customer's house the price waits for every answer, so nobody says a number too early (T2 06:39)
     hidden = bool(job["visit"] and still_open)
     return shown | {
@@ -86,7 +89,6 @@ def view(job, business):
         "real_mail": mail.is_real(),
         "labels": {name: FACTORS[name]["label"] for name in asked},
         "choices": {name: FACTORS[name]["answers"] for name in asked},
-        "warnings": warnings(answers, job["utility_called"]),
         "options": [] if hidden else price_options(with_guess(answers, job["found"]), business["rates"]),
         "open": still_open,
     }
@@ -115,7 +117,14 @@ def try_height(readings: list[Reading], request: Request):
 def all_jobs(request: Request):
     business = logins.owner(request)
     jobs = [view(job, business) for job in storage.sent_requests(business["link"])]
-    return {"owner": business["owner"], "payment": status(business), "jobs": jobs, "example": no_key()}
+    return {key: business[key] for key in ("owner", "name", "link", "rates")} | {"jobs": jobs, "example": no_key()}
+
+
+@router.post("/rates")
+def change_rates(body: Rates, request: Request):
+    """New rates count for every quote that hasn't gone out yet."""
+    storage.update_business(logins.owner(request)["link"], rates=body.model_dump())
+    return body
 
 
 @router.get("/jobs/{number}/video")
@@ -150,7 +159,7 @@ def change(number: int, body: Change, request: Request):
     job = sent_job(number, business)
     if job["price"]:
         raise HTTPException(409, "The quote already went out.")
-    storage.update_request(number, answers=keep_valid(job["answers"] | body.answers), utility_called=body.utility_called)
+    storage.update_request(number, answers=keep_valid(job["answers"] | body.answers))
     return view(sent_job(number, business), business)
 
 

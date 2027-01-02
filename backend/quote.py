@@ -1,6 +1,6 @@
 """Decides what the customer's quote says. Fixed sentences, so the AI never writes to a customer.
 
-pdf.py draws it. The customer never sees his hours, his rates or his warnings.
+pdf.py draws it. The customer never sees his hours or his rates.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -87,8 +87,6 @@ def write_owner_message(job: dict[str, Any], owner: str, link: str) -> str:
         lines += ["", "The customer also said this. It is not in the price:", *(f"- {thing['note']}" for thing in job["other_things"])]
     if job["open"]:
         lines += ["", "Decide before you approve: " + ", ".join(job["labels"][name].lower() for name in job["open"]) + "."]
-    if "wires" in job["warnings"]:
-        lines.append(job["warnings"]["wires"])
     lines += ["", f"Watch the film, then approve, edit or call: {link}"]
     if job["phone"]:
         lines.append(f"{job['name']}: {job['phone']}")

@@ -143,7 +143,7 @@ class Call:
                     "found": shown,
                     "score": self.list.score(),
                     "range": price_range(self.list.found, self.business["rates"]),
-                    "measure": may_measure(self.list.found),
+                    "measure": may_measure(self.list.found, self.list.near_wires),
                 }
             )
 
@@ -152,6 +152,9 @@ class Call:
         if event["type"] == "response.output_item.done" and event["item"]["type"] == "function_call":
             try:
                 form = json.loads(event["item"]["arguments"])
+                if form.get("near_wires") and not self.list.near_wires:
+                    self.list.near_wires = True
+                    await self.to_phone({"measure": False})
                 for note in form.get("other_things", []):
                     self.list.add_other_thing(note, self.pictures.get(moment, (None, 0))[1])
                 for detail in form["items"]:
