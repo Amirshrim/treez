@@ -49,19 +49,19 @@ Every push is checked, and every change on main becomes a version. Deploying is 
 
 | In seconds | Measured | Real server, estimated |
 |---|---|---|
-| CI on the merge, whole run | [41 warm](https://github.com/Amirshrim/treez/actions/runs/53300164844), [55 cold](https://github.com/Amirshrim/treez/actions/runs/52997431664) | same |
+| CI on the merge, whole run | [v21: 41 warm](https://github.com/Amirshrim/treez/actions/runs/53300164844), [v3: 55 cold](https://github.com/Amirshrim/treez/actions/runs/52997431664) | same |
 | Install; lint and format; types; tests | warm 2; 1; 0; 14, cold 2; 0; 6; 4 | same |
 | Build the image; push it | warm 11; 5, cold 16; 13 | same |
-| [Deploy](https://github.com/Amirshrim/treez/actions/runs/53300922954) and change the tables | 13 on the mock | 10 |
+| [Deploy](https://github.com/Amirshrim/treez/actions/runs/53300922954) and change the tables | v21: 13 on the mock | 10 |
 | Health check over https | 0 on the mock | 5 |
-| [Rollback](https://github.com/Amirshrim/treez/actions/runs/53301021359) to the older version | 13 on the mock | 10 |
+| [Rollback](https://github.com/Amirshrim/treez/actions/runs/53301021359) to the older version | v18: 13 on the mock | 10 |
 
-0 is less than a second. The cold run is the first one, with fewer tests. Most of the time goes to the tests and the image. Caches keep the packages, the type check and the image layers. GitHub's free plan can't block merging a failing pull request in a private repository.
+**Merge to live:** about 66, 41 for CI and 25 for the whole deploy run, plus the wait for someone to start it. 0 is under a second. The cold run is the first on main: no caches, fewer tests. Caches keep packages, types and image layers. GitHub's free plan can't block merging a failing pull request in a private repository.
 
 ## Amir's decisions
 
 - The customer's film replaces the owner's voice recording of Second Look, our first product.
-- A live model that sees and speaks, on OpenAI. The AI tool suggested Gemini, and later recorded sentences.
+- A live model that sees and speaks, on OpenAI. The AI tool suggested Gemini, then recordings.
 - The customer sees a price range right after filming. The AI tool had left it out.
 - What the customer says outside the table reaches Dave too. Amir asked what happens to it, and nothing did.
 - Dave approves from the video with the AI's notes on it, also for a removal.
