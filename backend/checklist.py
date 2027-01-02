@@ -15,14 +15,22 @@ TRIES = 2  # how many times we come back to an item before leaving it to the own
 
 def make_detail(item, answer, sure, note, picture=None, second=0):
     """One detail as we keep it. An unsure answer becomes "Not sure", so somebody has to decide it."""
-    seen = answer
+    seen, clear = answer, sure
     if item == "wires" and answer == "None":  # a camera can't prove that there are no wires: the owner checks on site
         answer, sure = "Not sure", False
     if answer == "Not sure":
         sure = False
     elif not sure and answer != "Near or touching" and "Not sure" in FACTORS[item]["answers"]:
         answer = "Not sure"  # the table then counts the careful number of hours; wires that were seen always stay
-    return {"answer": answer, "seen": seen, "state": "ok" if sure else "half", "note": str(note)[:90], "picture": picture, "second": second}
+    return {
+        "answer": answer,
+        "seen": seen,
+        "clear": clear,
+        "state": "ok" if sure else "half",
+        "note": str(note)[:90],
+        "picture": picture,
+        "second": second,
+    }
 
 
 def answers_of(found):
@@ -37,7 +45,7 @@ def score_of(found):
 
 class Checklist:
     def __init__(self):
-        self.found = {}  # item id -> {"answer": from the table, "seen": what the AI chose, "state": "ok" or "half", "note", "picture", "second"}
+        self.found = {}  # item id -> {"answer": from the table, "seen": what the AI chose, "clear": was it sure, "state": "ok" or "half", "note", "picture", "second"}
         self.tries = dict.fromkeys(FILMED, 0)  # how many times each item was given up
 
     def save(self, item, answer, sure, note, picture=None, second=0):

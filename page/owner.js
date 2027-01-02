@@ -88,8 +88,9 @@ function drawOffer(job, card, draw) {
   make('p', 'Based on', card, { className: 'small' });
   const based = make('dl', undefined, card, { className: 'based' });
   for (const name of Object.keys(job.labels).filter((one) => one !== 'crane')) {
-    const pair = make('div', undefined, based, { className: job.open.includes(name) ? 'open' : '' });
-    make('dt', job.labels[name], pair); make('dd', job.answers[name] || 'Not answered', pair);
+    const open = job.open.includes(name), guess = job.found.size?.guess;
+    const pair = make('div', undefined, based, { className: open ? 'open' : '' });
+    make('dt', job.labels[name], pair); make('dd', (name === 'size' && open && guess && `${guess}, the customer’s guess`) || job.answers[name] || 'Not answered', pair);
   }
   if (!job.price && job.open.length) make('p', 'Still open: ' + job.open.map((name) => job.labels[name].toLowerCase()).join(', ') + '.', card, { className: 'warn' });
   const acts = make('div', undefined, card, { className: 'acts' });

@@ -55,7 +55,8 @@ Delegation policy
 
 
 SAVE = """You save details from a video call. Call save_items with every item that the assistant says it sees on camera,
-or that the customer answered. Pick the answer from the list. sure: false when it is partly seen or a guess.
+or that the customer answered. Pick the answer from the list. sure: false when it is partly seen or a guess,
+or when the customer describes the wires or the trunk and the camera didn't show them.
 note: at most 10 words in {language}, only facts from the call, sizes as "about". Never write that there are no wires.
 After saving, answer with the tool's "next" line only.
 {meanings}"""
