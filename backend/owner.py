@@ -35,6 +35,15 @@ class Change(BaseModel):
     answers: dict[str, str] = {}
 
 
+class Rates(BaseModel):
+    """In whole dollars, as price.py uses them."""
+
+    crew_hour: int = Field(gt=0, le=10_000)
+    crane: int = Field(gt=0, le=100_000)
+    stump: int = Field(gt=0, le=100_000)
+    haul: int = Field(gt=0, le=100_000)
+
+
 class Approval(BaseModel):
     price: int = Field(gt=0)
     with_crane: bool
@@ -108,7 +117,14 @@ def try_height(readings: list[Reading], request: Request):
 def all_jobs(request: Request):
     business = logins.owner(request)
     jobs = [view(job, business) for job in storage.sent_requests(business["link"])]
-    return {key: business[key] for key in ("owner", "name", "link")} | {"jobs": jobs, "example": no_key()}
+    return {key: business[key] for key in ("owner", "name", "link", "rates")} | {"jobs": jobs, "example": no_key()}
+
+
+@router.post("/rates")
+def change_rates(body: Rates, request: Request):
+    """New rates count for every quote that hasn't gone out yet."""
+    storage.update_business(logins.owner(request)["link"], rates=body.model_dump())
+    return body
 
 
 @router.get("/jobs/{number}/video")

@@ -9,7 +9,7 @@ A tree company's customer films the tree with a live AI guide and sees a price r
 | Open | http://localhost:8100/?company=dave | http://localhost:8100/owner.html |
 | Sign in | any email; the code is on the page | `dave@example.com`; the code is in the terminal |
 
-Dave starts with two jobs from the owners' calls (T1 02:56, T2 01:36). Companies and rates: `backend/businesses.json`.
+Dave starts with two jobs from the owners' calls (T1 02:56, T2 01:36). Companies: `backend/businesses.json`. Each owner changes his rates on his page.
 **Real AI:** copy `.env.example` to `.env`, add an OpenAI key, and run `uv run --env-file .env backend/server.py`. A phone needs https: `cloudflared tunnel --url http://127.0.0.1:8100`.
 
 ## Architecture and data

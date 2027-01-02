@@ -24,6 +24,7 @@ SAMPLE = {
     "/visits/{number}/check": {"pictures": []},
     "/visits": KAREN,
     "/owner/height": [],
+    "/rates": {"crew_hour": 1, "crane": 1, "stump": 1, "haul": 1},
     "/height/guess": {"height": "Up to 30 ft"},
     "/height": {"readings": [{"steps": 20, "base": -6, "top": 45}] * 2},
 }
@@ -285,12 +286,26 @@ def test_two_companies_cannot_share_a_link_or_an_email():
     assert browser().get("/company?link=new").json()["name"] == new["name"]
 
 
-def test_a_change_in_the_file_reaches_a_company_that_is_already_here(monkeypatch):
-    dave, marcus = BUSINESSES
-    monkeypatch.setattr(businesses, "BUSINESSES", [dave | {"rates": dave["rates"] | {"crew_hour": 300}}, marcus])
-    businesses.save_businesses()
-    assert storage.find_business("dave")["rates"]["crew_hour"] == 300
-    assert storage.find_business("ridge")["rates"] == marcus["rates"]
+def test_an_owner_changes_only_his_own_rates_and_they_stay_after_a_restart(monkeypatch):
+    numbers = {company: film_and_send(browser(), company, **OAK) for company in ("dave", "ridge")}
+    dave, marcus = owner("dave"), owner("ridge")
+    new = {"crew_hour": 300, "crane": 1700, "stump": 270, "haul": 210}
+    assert dave.post("/rates", json=new).json() == new
+    renamed = [business | {"name": f"{business['name']} 2"} for business in BUSINESSES]
+    monkeypatch.setattr(businesses, "BUSINESSES", renamed)
+    businesses.save_businesses()  # as at every start: the other details come from the file
+    for phone, business, rates in ((dave, renamed[0], new), (marcus, renamed[1], renamed[1]["rates"])):
+        page = phone.get("/jobs").json()
+        assert (page["rates"], page["name"]) == (rates, business["name"])
+        assert page["jobs"][0]["options"][0]["price"] == 16 * rates["crew_hour"] + rates["stump"] + rates["haul"]
+    assert approve(dave, numbers["dave"], 5330).status_code == 200
+
+
+@pytest.mark.parametrize("wrong", [{"crew_hour": 0}, {"crane": -5}, {"stump": "free"}, {"haul": 10**9}, {"crew_hour": None}])
+def test_a_rate_that_makes_no_sense_is_not_saved(wrong):
+    dave = owner("dave")
+    assert dave.post("/rates", json=BUSINESSES[0]["rates"] | wrong).status_code == 422
+    assert storage.find_business("dave")["rates"] == BUSINESSES[0]["rates"]
 
 
 def test_asking_for_a_code_says_the_same_for_every_email():

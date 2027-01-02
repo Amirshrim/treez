@@ -160,6 +160,7 @@ function drawList(jobs) {
   make('h2', 'At a customer’s house?', visit);
   make('p', 'Film the tree and talk. We fill your price table and ask only for what is missing.', visit);
   make('button', 'Film a video for a quote', visit, { className: 'go', type: 'button' }).onclick = () => { visit.lastChild.remove(); drawVisit(visit); };
+  drawRates();
   for (const [title, fits] of GROUPS) {
     const group = jobs.filter(fits);
     if (!group.length && title !== GROUPS[0][0]) continue;
@@ -181,6 +182,27 @@ function drawList(jobs) {
   make('h2', 'How exact is the height?', known);
   make('p', 'Measure something you know the height of, such as a building.', known);
   make('button', 'Try it', known, { className: 'go', type: 'button' }).onclick = () => tryHeight(() => {});
+}
+
+// A small line with the company's hourly rate. All its rates can be changed there
+function drawRates() {
+  const box = make('div', undefined, $('page'), { className: 'panel white rates' });
+  const line = make('p', `Your rate is ${dollars(company.rates.crew_hour)} an hour. `, box, { className: 'small' });
+  make('button', 'Change it here', line, { className: 'at', type: 'button' }).onclick = () => {
+    line.remove();
+    const form = make('form', undefined, box);
+    for (const [text, name] of [['Crew, for an hour', 'crew_hour'], ['Crane, for a job', 'crane'], ['Grinding a stump', 'stump'], ['Hauling the wood', 'haul']]) {
+      make('input', undefined, make('label', `${text}, in dollars`, form, { className: 'small' }), { name, type: 'number', min: 1, max: name === 'crew_hour' ? 10000 : 100000, step: 1, inputMode: 'numeric', required: true, value: company.rates[name] });
+    }
+    make('p', 'New rates change every price that you haven’t sent yet.', form, { className: 'small' });
+    const save = make('button', 'Save', form, { className: 'go', type: 'submit' });
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      save.disabled = true;
+      if (await ask('rates', Object.fromEntries(new FormData(form)))) { open(); return; }
+      save.disabled = false; save.textContent = "That didn't work. Tap to try again";
+    };
+  };
 }
 
 // Measures a height with this phone. use(groups) gets the answers of the table that fit it
