@@ -81,4 +81,4 @@ The first three were in prototypes, before this repository's first commit.
 
 ## Time and what's next
 
-Started 11:26 on 2026-12-31 (Israel time), about 9 hours so far: 5 on Second Look, 4 on treez. **Cut:** an iPhone app, booking, company sign-up and payment. **Breaks first:** the height, because steps and slopes vary. **Next week:** film real trees with both owners and compare with what they find on site.
+Started 11:26 on 2026-12-31 (Israel time), about 9 hours so far: 5 on Second Look, 4 on treez. **Cut:** an iPhone app, booking, company sign-up, payment. **Breaks first:** the height, as steps and slopes vary. **Next week:** film real trees with both owners and compare.
