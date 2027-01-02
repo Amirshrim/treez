@@ -20,7 +20,7 @@ import server
 import storage
 import uploads
 import visit
-from businesses import EXAMPLES
+from businesses import BUSINESSES
 from call import Call
 from checklist import FILMED, ITEMS, Checklist, answers_of, make_detail
 from fake_openai import FakeModel, fake_client
@@ -32,7 +32,7 @@ from sample_jobs import add_sample_jobs
 
 SITE = {"host": "testserver", "origin": "https://testserver"}
 KAREN = {"name": "Karen Hill", "email": "Karen@example.com", "phone": "555 0100", "address": "1 Oak St"}
-DAVE, MARCUS = EXAMPLES
+DAVE, MARCUS = BUSINESSES
 
 
 def log_in(phone, company="dave", customer=KAREN):

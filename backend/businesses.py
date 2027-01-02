@@ -1,4 +1,4 @@
-"""The two example companies, so that treez has something to show at the first start. All companies are in the database."""
+"""The tree companies, from businesses.json. To add one or to change its rates, edit that file and start treez again."""
 
 import json
 import os
@@ -6,14 +6,16 @@ from pathlib import Path
 
 import storage
 
-EXAMPLES = json.loads(Path(__file__).with_name("businesses.json").read_text())
-FIRST = EXAMPLES[0]["link"]  # whose page opens without a link
-FAR = 4102444800  # the year 2100: the examples never have to pay
+BUSINESSES = json.loads(Path(__file__).with_name("businesses.json").read_text())
+FIRST = BUSINESSES[0]["link"]  # whose page opens without a link
+PAID_UNTIL = 4102444800  # the year 2100. Only for a rollback to v30, where a company had to pay
 
 
-def add_example_businesses():
-    for business in EXAMPLES:
-        if storage.find_business(business["link"]) is None:
-            storage.add_business(business | {"paid_until": FAR})
-    if os.environ.get("OWNER_EMAIL"):  # for trying real emails: the first company's owner gets them at this address
-        storage.update_business(FIRST, email=os.environ["OWNER_EMAIL"])
+def save_businesses():
+    for business in BUSINESSES:
+        if business["link"] == FIRST and os.environ.get("OWNER_EMAIL"):  # for trying real emails: this owner gets them at this address
+            business = business | {"email": os.environ["OWNER_EMAIL"]}
+        if storage.find_business(business["link"]):
+            storage.update_business(**business)
+        else:
+            storage.add_business(business | {"paid_until": PAID_UNTIL})

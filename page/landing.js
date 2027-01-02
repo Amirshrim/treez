@@ -63,8 +63,6 @@ async function open() {
     el.textContent = `Call ${company.owner}: ${company.phone}`;
     el.href = `tel:${company.phone.replace(/[^+\d]/g, '')}`;
   });
-  $('start').hidden = $('dots').hidden = !company.open;
-  $('closed').hidden = company.open;
 }
 open();
 }

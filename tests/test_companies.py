@@ -1,22 +1,24 @@
 """Many companies in one treez: what one company, or one customer, must never see of another."""
 
 import re
+import sqlite3
 import threading
 
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
+import businesses
 import mail
 import server
 import storage
-from businesses import EXAMPLES
+from businesses import BUSINESSES
 from price import price_range
 from test_backend import KAREN, OAK, SITE, film_and_send, filmed, last_code, log_in, log_in_as_owner
 
 EMILY = {"name": "Emily Carter", "email": "emily@example.com", "phone": "555 0148", "address": "12 Maple St"}
 READY = OAK | {"wires": "Near or touching"}
-NO_LOGIN = {"/company", "/user", "/requests", "/login", "/owner/code", "/owner/login", "/my/code", "/my/login", "/signup", "/signup/confirm"}
+NO_LOGIN = {"/company", "/user", "/requests", "/login", "/owner/code", "/owner/login", "/my/code", "/my/login"}
 SAMPLE = {
     "/jobs/{number}": {"answers": {"stump": "No"}},
     "/jobs/{number}/approve": {"price": 1, "with_crane": False},
@@ -24,7 +26,6 @@ SAMPLE = {
     "/visits": KAREN,
     "/owner/height": [],
     "/height/guess": {"height": "Up to 30 ft"},
-    "/rates": {"rates": EXAMPLES[0]["rates"], "tax_percent": 0},
     "/height": {"readings": [{"steps": 20, "base": -6, "top": 45}] * 2},
 }
 
@@ -55,8 +56,6 @@ def routes():
         server.owner.router,
         server.visit.router,
         server.my_requests.router,
-        server.signup.router,
-        server.payment.router,
     ):
         for route in router.routes:
             if isinstance(route, APIRoute):
@@ -109,7 +108,7 @@ def test_each_company_has_its_own_rates_and_gets_its_own_emails():
     assert dave == 18 * 240 + 260 + 200 and marcus == 18 * 280 + 300 + 240
     with storage.database() as db:
         sent = db.execute("SELECT recipient, body FROM emails WHERE subject LIKE 'New film%'").fetchall()
-    assert [email["recipient"] for email in sent] == [business["email"] for business in EXAMPLES]
+    assert [email["recipient"] for email in sent] == [business["email"] for business in BUSINESSES]
     assert f"${dave:,}" in sent[0]["body"] and f"${marcus:,}" in sent[1]["body"]
 
 
@@ -217,7 +216,7 @@ def test_the_customers_range_uses_the_rates_of_the_company_she_asked():
     found = filmed(**{name: answer for name, answer in READY.items() if name != "size"} | {"wires": "None", "trunk": "None seen"})
     storage.update_request(job["id"], found=found)
     answer = phone.post("/height", json={"readings": [{"steps": 20, "base": -6, "top": 45}] * 2}).json()
-    rates = [business["rates"] for business in EXAMPLES]
+    rates = [business["rates"] for business in BUSINESSES]
     found = storage.load_request(job["id"])["found"]
     assert answer["range"] == price_range(found, rates[1]) != price_range(found, rates[0])
 
@@ -278,15 +277,23 @@ def test_films_and_quotes_are_not_kept_by_the_browser():
 
 
 def test_two_companies_cannot_share_a_link_or_an_email():
-    new = EXAMPLES[0] | {"link": "new", "email": "new@example.com"}
+    new = BUSINESSES[0] | {"link": "new", "email": "new@example.com"}
     for same in ({"link": "dave"}, {"email": "DAVE@example.com"}):
-        with pytest.raises(storage.Taken):
+        with pytest.raises(sqlite3.IntegrityError):
             storage.add_business(new | same)
     storage.add_business(new)
-    with pytest.raises(storage.Taken):
+    with pytest.raises(sqlite3.IntegrityError):
         storage.update_business("new", email="dave@example.com")
-    assert storage.find_business("new")["rates"] == EXAMPLES[0]["rates"] and storage.find_business("new")["paid_until"] == 0
+    assert storage.find_business("new")["rates"] == BUSINESSES[0]["rates"]
     assert browser().get("/company?link=new").json()["name"] == new["name"]
+
+
+def test_a_change_in_the_file_reaches_a_company_that_is_already_here(monkeypatch):
+    dave, marcus = BUSINESSES
+    monkeypatch.setattr(businesses, "BUSINESSES", [dave | {"rates": dave["rates"] | {"crew_hour": 300}}, marcus])
+    businesses.save_businesses()
+    assert storage.find_business("dave")["rates"]["crew_hour"] == 300
+    assert storage.find_business("ridge")["rates"] == marcus["rates"]
 
 
 def test_asking_for_a_code_says_the_same_for_every_email():
