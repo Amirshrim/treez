@@ -106,7 +106,7 @@ function drawOffer(job, card, draw) {
     if (!job.price_hidden) make('button', editing.has(job.id) ? 'Done' : 'Edit', acts, { className: 'go second', type: 'button' }).onclick = () => edit(!editing.has(job.id));
   }
   // A visit is agreed on the phone. Without a number, by email
-  make('a', job.phone ? 'Call the customer' : 'Email the customer', acts, { className: 'go second', href: job.phone ? `tel:${job.phone.replace(/[^+\d]/g, '')}` : `mailto:${job.email}` });
+  make('a', job.phone ? 'Call' : 'Email', acts, { className: 'go second', href: job.phone ? `tel:${job.phone.replace(/[^+\d]/g, '')}` : `mailto:${job.email}` });
 }
 
 // Every answer with its picture and its moment in the film, and the owner's own price
