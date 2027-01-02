@@ -2,9 +2,11 @@
 // The backend calculates the height (height.py). Here we only collect the steps and the angles.
 class Measure {
   // place: where the screens are drawn. save(readings, picture) sends them and returns { again } or { text }. done() is called at the end
-  constructor(place, skipText, save, done) { Object.assign(this, { place, skipText, save, done }); this.tilts = []; }
+  // guess: optional, { heights, save(height) }. Then whoever can't measure chooses a height by eye
+  constructor(place, skipText, save, done, guess) { Object.assign(this, { place, skipText, save, done, guess }); this.tilts = []; }
 
-  start() {
+  // measuring: false goes straight to choosing by eye
+  start(measuring = true) {
     this.box = Object.assign(document.createElement('div'), { className: 'overlay' });
     this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
     this.cross = Object.assign(document.createElement('div'), { className: 'cross', hidden: true });
@@ -12,7 +14,20 @@ class Measure {
     this.card.setAttribute('aria-live', 'polite');
     this.box.append(this.video, this.cross, this.card);
     this.place.append(this.box);
-    this.askIfClear();
+    if (measuring) this.askIfClear(); else this.skip();
+  }
+
+  skip() {
+    if (!this.guess) { this.close(); return; }
+    this.draw('About how tall is the tree?', 'Your best guess is enough.', [
+      ...Object.entries(this.guess.heights).map(([height, like]) => [`${height}, ${like}`, () => this.saveGuess(height)]),
+      ['I don’t know', () => this.close()],
+    ]);
+  }
+
+  async saveGuess(height) {
+    if (await this.guess.save(height)) this.close();
+    else this.draw('That didn’t work', 'We couldn’t save it.', [['Try again', () => this.saveGuess(height)], ['Continue without it', () => this.close()]]);
   }
 
   // Draws one card. buttons: [text, what it does], the first one is the main one
@@ -20,14 +35,14 @@ class Measure {
     const make = (tag, content) => Object.assign(document.createElement(tag), { textContent: content });
     this.card.replaceChildren(make('h2', title), ...(Array.isArray(text) ? [make('ul', '')] : text ? [make('p', text)] : []), ...(extra ? [extra] : []));
     if (Array.isArray(text)) this.card.children[1].append(...text.map((line) => make('li', line)));
-    buttons.forEach(([label, act], i) => { const b = make('button', label); b.className = i ? 'plain' : ''; b.onclick = act; this.card.append(b); });
+    buttons.forEach(([label, act], i) => { const b = make('button', label); b.className = i && i === buttons.length - 1 ? 'plain' : ''; b.onclick = act; this.card.append(b); });
     this.cross.hidden = !title.startsWith('Aim');
   }
 
   askIfClear() {
     this.draw('How tall is it?', ['No wires near the tree', 'It stands straight, with no loose or broken branches', 'You can walk away from it on clear, flat ground'], [
       ['All true, measure it', () => this.open()],
-      [this.skipText, () => this.close()],
+      [this.skipText, () => this.skip()],
     ]);
   }
 
@@ -48,7 +63,7 @@ class Measure {
       if (!this.tilts.length) await new Promise((ready) => setTimeout(ready, 1000));
       if (!this.tilts.length) throw new Error('no sensor');
     } catch {
-      this.draw('This device can’t measure', 'It needs a phone, with the camera and the motion sensor allowed.', [['Continue', () => this.close()]]);
+      this.draw('This device can’t measure', 'It needs a phone, with the camera and the motion sensor allowed.', [['Continue', () => this.skip()]]);
       return;
     }
     this.walk();
@@ -63,7 +78,7 @@ class Measure {
     steps.append(button('−', 'One step less', -1), count, button('+', 'One step more', 1));
     this.draw('Count your steps', `${why ? `${why} ` : ''}Start at the trunk. Walk away, facing forward, with the phone down. Stop when you can see the base and the top, then turn around.`, [
       ['I stopped here', () => { if (count.value >= 5 && count.value <= 200) this.aim(Math.round(count.value)); }],
-      [this.skipText, () => this.close()],
+      [this.skipText, () => this.skip()],
     ], steps);
   }
 
@@ -88,7 +103,7 @@ class Measure {
   async finish() {
     this.draw('Calculating…', '', []);
     const answer = await this.save(this.readings, this.picture).catch(() => null);
-    if (!answer) this.draw('That didn’t work', 'We couldn’t reach the server.', [['Try again', () => this.finish()], [this.skipText, () => this.close()]]);
+    if (!answer) this.draw('That didn’t work', 'We couldn’t reach the server.', [['Try again', () => this.finish()], [this.skipText, () => this.skip()]]);
     else if (answer.again) this.walk(answer.again);
     else this.draw(answer.text, 'Measured twice. Steps are not a tape measure, so this is a range.', [['Continue', () => this.close()]]);
   }

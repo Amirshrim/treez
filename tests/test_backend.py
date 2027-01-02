@@ -20,7 +20,7 @@ from businesses import EXAMPLES
 from call import Call
 from checklist import FILMED, ITEMS, Checklist, answers_of, make_detail
 from fake_openai import FakeModel, fake_client
-from height import Reading, height, height_detail, measure
+from height import GROUPS, LOOKS_LIKE, Reading, height, height_detail, may_measure, measure
 from price import price_options, price_range
 from prompts import UNSAFE, talk
 from questions import FACTORS
@@ -359,7 +359,7 @@ def range_of(**answers):
 
 def test_the_range_covers_every_open_question():
     clear = OAK | {"wires": "Near or touching"}  # 18 hours; a crane saves 2 and costs $1,500
-    assert range_of(**clear) == {"low": 4700, "high": 5800, "feet": [62, 78], "wires": True}
+    assert range_of(**clear) == {"low": 4700, "high": 5800, "feet": [62, 78], "guess": None, "no_crane": False, "wires": True}
     unclear = range_of(**{item: answer for item, answer in clear.items() if item not in ("wires", "trunk", "drag")})
     assert unclear["low"] < 4700 and unclear["high"] == 5800 and not unclear["wires"]
 
@@ -370,7 +370,61 @@ def test_the_owners_first_price_is_inside_the_range(size, more):
     found = filmed(**{"job": "Removal", "size": size, "stump": "Yes", "haul": "Yes"} | more)
     shown = price_range(found, DAVE["rates"])
     if shown:
-        assert all(shown["low"] <= option["price"] <= shown["high"] for option in price_options(answers_of(found), DAVE["rates"]))
+        options = [option for option in price_options(answers_of(found), DAVE["rates"]) if not (shown["no_crane"] and option["with_crane"])]
+        assert options and all(shown["low"] <= option["price"] <= shown["high"] for option in options)
+
+
+# Amir's own call on 2027-01-02: seven answers, and nothing about the trunk or the height when the time was over
+CUT_SHORT = {
+    "job": "Removal",
+    "access": "Truck or loader",
+    "drag": "Long or sloped",
+    "stump": "No",
+    "haul": "Yes",
+    "wires": "None",
+    "under": "Nothing",
+}
+
+
+@pytest.mark.parametrize(
+    "guess, low, high", [("Up to 30 ft", 1100, 2200), ("30 to 60 ft", 1800, 4400), ("60 to 80 ft", 2600, 5100), ("Over 80 ft", 3500, 6100)]
+)
+def test_a_guessed_height_gives_a_range_and_the_owner_still_decides_it(phone, guess, low, high):
+    job = storage.request_by_code(log_in(phone))
+    found = filmed(**CUT_SHORT)
+    storage.update_request(job["id"], found=found, answers=answers_of(found))
+    assert price_range(found, DAVE["rates"]) is None  # what he saw
+    answer = phone.post("/height/guess", json={"height": guess}).json()
+    shown = answer["range"]
+    assert (shown["low"], shown["high"], shown["guess"], shown["no_crane"]) == (low, high, guess, guess == "Up to 30 ft") and answer["score"] == 70
+    phone.post("/send")
+    log_in_as_owner(phone)
+    job = phone.get("/jobs").json()["jobs"][0]
+    assert "size" in job["open"] and job["answers"]["size"] == "Not sure"
+    assert low <= job["options"][0]["price"] <= high  # his first price is for the same tree
+    with storage.database() as db:
+        assert f"Height: {guess}, the customer's guess" in db.execute("SELECT body FROM emails WHERE subject LIKE 'New film%'").fetchone()["body"]
+    # His own answer replaces the guess
+    job = phone.post(f"/jobs/{job['id']}", json={"answers": {"size": "Over 80 ft"}}).json()
+    assert "size" not in job["open"] and job["options"][0]["hours"] == 14
+
+
+def test_a_guess_never_replaces_a_measured_height(phone):
+    job = storage.request_by_code(log_in(phone))
+    assert phone.post("/height/guess", json={"height": "Very tall"}).status_code == 422
+    storage.update_request(job["id"], found=filmed(**CUT_SHORT, size="30 to 60 ft"))
+    assert phone.post("/height/guess", json={"height": "Up to 30 ft"}).status_code == 409
+
+
+@pytest.mark.parametrize("unsure", ["wires", "trunk"])
+def test_an_answer_the_camera_did_not_show_never_opens_measuring(unsure):
+    shown = {"wires": "None", "trunk": "None seen"}
+    assert may_measure({item: make_detail(item, answer, True, "") for item, answer in shown.items()})
+    assert not may_measure({item: make_detail(item, answer, item != unsure, "") for item, answer in shown.items()})
+
+
+def test_every_height_has_something_to_compare_it_with():
+    assert [*LOOKS_LIKE] == [*GROUPS] == FACTORS["size"]["answers"][:-1]
 
 
 @pytest.mark.parametrize("language", ["en", "he"])
@@ -509,7 +563,7 @@ def test_the_call_moves_on_from_an_item_that_does_not_work(monkeypatch):
         await running
 
     asyncio.run(film())
-    assert [item for item in shown if item][:3] == ["job", "wires", "under"]
+    assert [item for item in shown if item][:3] == ["job", "wires", "trunk"]
 
 
 def test_the_two_moments_from_the_calls(phone):

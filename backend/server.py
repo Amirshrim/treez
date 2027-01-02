@@ -29,7 +29,7 @@ from businesses import FIRST, add_example_businesses
 from call import Call
 from checklist import ITEMS, answers_of, score_of
 from customers import User, details_of
-from height import Reading, height_detail, may_measure, measure
+from height import GROUPS, LOOKS_LIKE, Reading, guess_detail, height_detail, may_measure, measure
 from price import price_range
 from sample_jobs import add_sample_jobs
 from saved_call import SavedCall, keep_sample_film, no_key
@@ -46,6 +46,10 @@ class QuoteRequest(User):
 class Measurement(BaseModel):
     readings: list[Reading] = Field(min_length=2, max_length=2)
     picture: str = Field(default="", max_length=MAX_PICTURE)
+
+
+class Guess(BaseModel):
+    height: str
 
 
 @asynccontextmanager
@@ -134,6 +138,7 @@ def describe(number):
         "name": job["name"],
         "company": company(job["business"]),
         "items": items,
+        "heights": LOOKS_LIKE,
         "sent": bool(job["sent_at"]),
         "example": no_key(),
     }
@@ -158,10 +163,26 @@ def save_height(body: Measurement, request: Request):
     if isinstance(result, str):
         return {"again": result}
     picture = body.picture if body.picture.startswith(PICTURE_START) else None
-    found = job["found"] | {"size": height_detail(*result, picture)}
+    return keep_height(job, height_detail(*result, picture))
+
+
+@app.post("/height/guess")
+def guess_height(body: Guess, request: Request):
+    """The height by eye, when it wasn't measured. It never replaces a measured one."""
+    job = logins.customer(request)
+    if body.height not in GROUPS:
+        raise HTTPException(422, "Please choose one of the heights.")
+    if job["sent_at"] or "feet" in job["found"].get("size", {}):
+        raise HTTPException(409, "We already have the height.")
+    return keep_height(job, guess_detail(body.height))
+
+
+def keep_height(job, detail):
+    """Saves the height, and returns what it changes on the customer's page."""
+    found = job["found"] | {"size": detail}
     score = int(score_of(found) + 0.5)
     storage.update_request(job["id"], found=found, answers=answers_of(found), score=score)
-    return {"found": found["size"], "score": score, "range": price_range(found, find_business(job["business"])["rates"])}
+    return {"found": detail, "score": score, "range": price_range(found, find_business(job["business"])["rates"])}
 
 
 @app.post("/send")

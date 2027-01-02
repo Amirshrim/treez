@@ -23,6 +23,7 @@ SAMPLE = {
     "/visits/{number}/check": {"pictures": []},
     "/visits": KAREN,
     "/owner/height": [],
+    "/height/guess": {"height": "Up to 30 ft"},
     "/rates": {"rates": EXAMPLES[0]["rates"], "tax_percent": 0},
     "/height": {"readings": [{"steps": 20, "base": -6, "top": 45}] * 2},
 }

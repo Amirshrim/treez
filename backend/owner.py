@@ -14,7 +14,7 @@ import storage
 from height import Reading, height_detail, measure
 from payment import status
 from pdf import draw_quote
-from price import price_options, questions_for, wires_are_cleared
+from price import price_options, questions_for, wires_are_cleared, with_guess
 from questions import FACTORS, keep_valid, warnings
 from quote import quote_sections, wood_note, write_message, write_owner_message
 from saved_call import no_key
@@ -84,7 +84,7 @@ def view(job, business):
         "labels": {name: FACTORS[name]["label"] for name in asked},
         "choices": {name: FACTORS[name]["answers"] for name in asked},
         "warnings": warnings(answers, job["utility_called"]),
-        "options": [] if hidden else price_options(answers, business["rates"]),
+        "options": [] if hidden else price_options(with_guess(answers, job["found"]), business["rates"]),
         "open": still_open,
     }
 

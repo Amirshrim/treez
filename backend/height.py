@@ -1,6 +1,7 @@
 """Calculates a tree's height from steps and the phone's tilt. Plain geometry, no AI.
 
 The customer walks away from the trunk, counts steps, and aims the phone at the base and at the top. They do it twice.
+If that isn't safe or doesn't work, they choose a height by eye, and the owner checks it.
 """
 
 from itertools import pairwise
@@ -13,6 +14,12 @@ ERROR = 0.15  # GLOBE's students, who measured trees with steps and tilt, were 1
 TOO_STEEP = 60  # degrees: closer to the tree, a small slip of the hand changes the height a lot
 TOO_DIFFERENT = 0.25  # two results further apart than this can't both be right
 GROUPS = {"Up to 30 ft": (0, 30), "30 to 60 ft": (30, 60), "60 to 80 ft": (60, 80), "Over 80 ft": (80, 999)}  # in the decision table
+LOOKS_LIKE = {  # helps to guess by eye. Assumption: about 10 feet for each floor
+    "Up to 30 ft": "like a two-story house",
+    "30 to 60 ft": "3 to 6 floors",
+    "60 to 80 ft": "6 to 8 floors",
+    "Over 80 ft": "more than 8 floors",
+}
 
 
 class Reading(BaseModel):
@@ -54,6 +61,12 @@ def height_detail(low: int, high: int, picture: str | None = None):
     }
 
 
+def guess_detail(group: str):
+    """The checklist's detail for a height by eye. It stays "Not sure", so the owner must decide it before the quote."""
+    return {"answer": "Not sure", "guess": group, "state": "half", "note": f"The customer's guess: {group}", "picture": None}
+
+
 def may_measure(found):
-    """Measuring starts at the trunk, so only when the film showed no wires and a sound trunk. The customer also checks by eye."""
-    return found.get("wires", {}).get("seen") == "None" and found.get("trunk", {}).get("seen") == "None seen"
+    """Measuring starts at the trunk, so only when the film clearly showed no wires and a sound trunk. The customer also checks by eye."""
+    wires, trunk = found.get("wires", {}), found.get("trunk", {})
+    return wires.get("seen") == "None" and trunk.get("seen") == "None seen" and bool(wires.get("clear") and trunk.get("clear"))

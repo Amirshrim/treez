@@ -10,7 +10,7 @@ const VIEWS = {
   tree: { p: [-4, 3.2, 33], t: [-1.2, 5.6, 0], fov: 54, lift: 0.23 },
   treeSide: { p: [14, 6, 21], t: [2.5, 5, 0], fov: 52, lift: 0.17 },
 };
-let items = [], example = false, found = {}, score = 0, range = null, view = 'code', call = null, owner = '', mayMeasure = false;
+let items = [], heights = {}, example = false, found = {}, score = 0, range = null, view = 'code', call = null, owner = '', mayMeasure = false;
 
 function show(name) {
   for (const s of ['code', 'home', 'guide', 'cam', 'result']) { $(s).classList.toggle('on', s === name); $(s).inert = s !== name; }
@@ -52,7 +52,7 @@ $('codeform').onsubmit = async (e) => {
   $('codebox').classList.remove('bad'); void $('codebox').offsetWidth; $('codebox').classList.add('bad');
 };
 function openLobby(mine) {
-  ({ items, example } = mine);
+  ({ items, heights, example } = mine);
   owner = mine.company.owner;
   document.querySelectorAll('[data-owner]').forEach((el) => (el.textContent = owner));
   document.querySelectorAll('[data-company]').forEach((el) => (el.textContent = mine.company.name));
@@ -112,8 +112,7 @@ function onEnd(problem) {
   film = call.video; call = null; wakeLock?.release();
   $('video').srcObject = null; $('video').removeAttribute('src'); $('voice').srcObject = null; $('video').hidden = true; $('yard').hidden = false;
   const filmed = clockStart && performance.now() - clockStart > 5000;
-  if (mayMeasure) measureHeight(problem);
-  else if (Object.keys(found).length || filmed) showResult(problem); // the owner can use the film even when the AI failed
+  if (Object.keys(found).length || filmed) askHeight(problem); // the owner can use the film even when the AI failed
   else { show('guide'); setCard(card); if (problem) $('next').textContent = problem; }
   clockStart = 0;
 }
@@ -142,14 +141,19 @@ function takePicture() {
 }
 
 // ---------- The height, after the film ----------
-function measureHeight(problem) {
-  new Measure($('phone'), `Skip, ${owner} will check`, async (readings, picture) => {
+// Measured when the film showed that it is safe. Otherwise, or if it doesn't work, the customer chooses it by eye
+function askHeight(problem) {
+  const keep = (answer) => { found.size = answer.found; ({ score, range } = answer); };
+  new Measure($('phone'), 'I can’t measure it now', async (readings, picture) => {
     const [ok, answer] = await send('POST', 'height', { readings, picture });
     if (!ok) return null;
     if (answer.again) return answer;
-    found.size = answer.found; ({ score, range } = answer);
+    keep(answer);
     return { text: `About ${answer.found.feet[0]} to ${answer.found.feet[1]} ft` };
-  }, () => showResult(problem)).start();
+  }, () => showResult(problem), {
+    heights,
+    save: async (height) => { const [ok, answer] = await send('POST', 'height/guess', { height }); if (ok) keep(answer); return ok; },
+  }).start(mayMeasure);
 }
 
 // ---------- Result ----------
@@ -158,10 +162,11 @@ function drawEstimate() {
   $('estimate-top').textContent = range ? 'Probably between' : 'No price range yet';
   $('estimate-price').textContent = range ? `${dollars(range.low)} and ${dollars(range.high)}` : '';
   const wires = range?.wires ? `We saw wires near it, so ${owner} checks them first.` : `${owner} checks your film and confirms the price.`;
-  const height = range?.feet ? `for a tree of about ${range.feet[0]} to ${range.feet[1]} ft` : 'and the height was not measured, so the range is wide';
+  const height = range?.feet ? `for a tree of about ${range.feet[0]} to ${range.feet[1]} ft` : range?.guess ? `for a tree of ${range.guess[0].toLowerCase()}${range.guess.slice(1)}, as you guessed` : 'and we don’t know the height, so the range is wide';
+  const crane = range?.no_crane ? ` It doesn’t include a crane. If this tree needs one, ${owner} will tell you.` : '';
   $('estimate-text').textContent = range
-    ? `This is a first estimate, not a quote, ${height}. ${wires}`
-    : `We need a few more details for one. Film again, or send it now and ${owner} will work out the price.`;
+    ? `This is a first estimate, not a quote, ${height}.${crane} ${wires}`
+    : `We need ${found.size ? 'a few more details' : 'the height, or more details,'} for one. Film again, or send it now and ${owner} will work out the price.`;
 }
 function showResult(problem) {
   show('result'); $('result').scrollTop = 0;

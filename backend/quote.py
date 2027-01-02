@@ -79,7 +79,10 @@ def write_message(answers: dict[str, str], price: int, with_crane: bool, busines
 def write_owner_message(job: dict[str, Any], owner: str, link: str) -> str:
     prices = " or ".join(f"${option['price']:,}{' with a crane' if option['with_crane'] else ''}" for option in job["options"])
     lines = [f"Hi {owner}! {job['name']} finished filming. The suggested price is {prices}, based on:", ""]
-    lines += [f"- {job['labels'][name]}: {job['answers'].get(name, 'Not answered')}" for name in job["labels"] if name != "crane"]
+    based_on = job["answers"]
+    if guess := job["found"].get("size", {}).get("guess"):
+        based_on = based_on | {"size": f"{guess}, the customer's guess"}
+    lines += [f"- {job['labels'][name]}: {based_on.get(name, 'Not answered')}" for name in job["labels"] if name != "crane"]
     if job["open"]:
         lines += ["", "Decide before you approve: " + ", ".join(job["labels"][name].lower() for name in job["open"]) + "."]
     if "wires" in job["warnings"]:

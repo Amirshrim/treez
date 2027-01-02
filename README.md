@@ -48,9 +48,9 @@ businesses (link, email, rates, paid until) ──< requests (details, film, ans
 ## How the AI is kept in check
 
 - **Listed answers only.** The model fills a strict form, and code refuses an answer that isn't in the table. On a visit, a spoken answer counts only if its words are in the transcript. The AI never sets a price.
-- **Unsure stays open.** An unsure answer becomes "Not sure", and Dave must answer it before he can approve. Without a measured height, the range covers every height.
+- **Unsure stays open.** An unsure answer becomes "Not sure", and Dave must answer it before he can approve. A height she guessed stays open for him too. Without any height, the range covers all of them.
 - **Wires.** A film never proves that there are none. Dave clears them, or calls the utility.
-- **Height.** Never from the AI. The customer counts steps from the trunk and aims the phone at the base and the top, twice; `height.py` calculates a range (assumed step 2.5 ft, error 15%). Offered only when the film shows no wires and a sound trunk.
+- **Height.** Never from the AI. The customer counts steps from the trunk and aims the phone at the base and the top, twice; `height.py` calculates a range (assumed step 2.5 ft, error 15%). Offered only when the film shows no wires and a sound trunk. Otherwise she taps one of four heights by eye.
 - **Voice.** If the guide says "step back" or "climb", the backend corrects it aloud. This is a word check, so it can miss a sentence.
 - **Each company sees only its own.** Every question to the database names the company, and another company's job answers "doesn't exist". `tests/test_companies.py` tries every address with someone else's number, also new ones.
 - **Failures.** Starting a call is tried twice more. If a call breaks, the film and the answers so far are kept and can still be sent. If the agent can't check a visit's film, the salesperson records by voice, or answers on the page. A visit shows no price until every question is answered.

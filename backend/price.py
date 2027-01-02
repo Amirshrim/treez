@@ -82,10 +82,17 @@ def questions_for(answers: dict[str, str]) -> list[str]:
     return [name for name, factor in FACTORS.items() if answers["job"] == "Removal" or factor["on_a_trim"] == "ask" or name in answers]
 
 
+# Uses the customer's guess of the height until the owner decides it, so both see prices for the same tree.
+def with_guess(answers: dict[str, str], found: dict[str, dict[str, Any]]) -> dict[str, str]:
+    guess = found.get("size", {}).get("guess")
+    return answers | {"size": guess} if guess and answers.get("size", "Not sure") == "Not sure" else answers
+
+
 # Gives the customer's first estimate: every open question once in its cheapest and once in its most expensive way.
-# A height that wasn't measured can be any height, so the owner's first price is always inside. None when we know too little.
+# An unknown height can be any height, so the owner's first price is always inside. None when we know too little.
+# A small tree's range leaves out a crane, because a crane often costs more than the rest of the job. The customer's page says so.
 def price_range(found: dict[str, dict[str, Any]], rates: dict[str, int]) -> dict[str, Any] | None:
-    answers = {name: item["answer"] for name, item in found.items()}
+    answers = with_guess({name: item["answer"] for name, item in found.items()}, found)
     if "job" not in answers:
         return None
     possible = {}
@@ -95,8 +102,19 @@ def price_range(found: dict[str, dict[str, Any]], rates: dict[str, int]) -> dict
             possible[name] = [answer for answer in FACTORS[name]["answers"] if answer != "Not sure"] if known == "Not sure" else [known]
     if answers.get("size") == "Not sure":  # measured, but between two groups. The owner's page starts with "Not sure"
         possible["size"] = [*found["size"]["groups"], "Not sure"]
+    no_crane = answers.get("size") == "Up to 30 ft"
+    if no_crane:
+        possible["crane"] = ["No"]
     prices = [option["price"] for choice in product(*possible.values()) for option in price_options(dict(zip(possible, choice, strict=True)), rates)]
     low, high = floor(min(prices) / 100) * 100, ceil(max(prices) / 100) * 100
     if high > WIDEST_RANGE * low:
         return None
-    return {"low": low, "high": high, "feet": found.get("size", {}).get("feet"), "wires": answers.get("wires") == "Near or touching"}
+    size = found.get("size", {})
+    return {
+        "low": low,
+        "high": high,
+        "feet": size.get("feet"),
+        "guess": size.get("guess"),
+        "no_crane": no_crane and answers["job"] == "Removal",
+        "wires": answers.get("wires") == "Near or touching",
+    }
