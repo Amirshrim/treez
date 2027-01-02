@@ -69,7 +69,10 @@ def sent_job(number: int, business):
 
 def view(job, business):
     """Everything the owner's page shows about one job."""
-    shown = {name: job[name] for name in ("id", "name", "email", "phone", "address", "found", "answers", "utility_called", "price", "visit")}
+    shown = {
+        name: job[name]
+        for name in ("id", "name", "email", "phone", "address", "found", "answers", "other_things", "utility_called", "price", "visit")
+    }
     answers = {"job": "Removal"} | job["answers"]
     asked = questions_for(answers)
     # The crane may stay open, because then he sees the price both ways

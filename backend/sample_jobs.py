@@ -18,7 +18,11 @@ def add_sample_jobs():
         checklist = Checklist()
         for detail in job["filmed"]:
             checklist.save(**detail)
+        for note in job.get("other_things", []):
+            checklist.add_other_thing(note)
         if "feet" in job:
             checklist.found["size"] = height_detail(*job["feet"])
         score = int(checklist.score() + 0.5)
-        storage.update_request(number, found=checklist.found, answers=checklist.answers(), score=score, sent_at=time.time())
+        storage.update_request(
+            number, found=checklist.found, answers=checklist.answers(), score=score, sent_at=time.time(), other_things=checklist.other_things
+        )

@@ -1,6 +1,6 @@
 [
   {
-    "about": "T1 02:56: a red oak he priced at $2,800, and it was a $4,500 job. The cavity was 30 feet up, so the film can't show it.",
+    "about": "T1 02:56: a red oak he priced at $2,800, and it was a $4,500 job. The cavity was 30 feet up, so the film can't show it. The wasp nest is our own example.",
     "customer": {"name": "Red oak (example)", "email": "oak@example.com", "phone": "(555) 010-0161", "address": "Back yard, 42 inch gate"},
     "feet": [62, 79],
     "filmed": [
@@ -12,7 +12,8 @@
       {"item": "wires", "answer": "None", "sure": true, "note": "No wires seen in this film"},
       {"item": "stump", "answer": "Yes", "sure": true, "note": "Wants the stump ground out"},
       {"item": "haul", "answer": "Yes", "sure": true, "note": "Wants the wood taken away"}
-    ]
+    ],
+    "other_things": ["There is a wasp nest in the tree"]
   },
   {
     "about": "T1 08:49: he priced a removal from a kitchen-window picture, and a power line ran through the tree.",

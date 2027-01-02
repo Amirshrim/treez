@@ -83,6 +83,8 @@ def write_owner_message(job: dict[str, Any], owner: str, link: str) -> str:
     if guess := job["found"].get("size", {}).get("guess"):
         based_on = based_on | {"size": f"{guess}, the customer's guess"}
     lines += [f"- {job['labels'][name]}: {based_on.get(name, 'Not answered')}" for name in job["labels"] if name != "crane"]
+    if job["other_things"]:
+        lines += ["", "The customer also said this. It is not in the price:", *(f"- {thing['note']}" for thing in job["other_things"])]
     if job["open"]:
         lines += ["", "Decide before you approve: " + ", ".join(job["labels"][name].lower() for name in job["open"]) + "."]
     if "wires" in job["warnings"]:

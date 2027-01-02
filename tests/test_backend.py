@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import re
 import shutil
@@ -14,6 +15,7 @@ import call
 import film_check
 import limits
 import mail
+import owner
 import server
 import storage
 import uploads
@@ -595,6 +597,7 @@ def test_the_two_moments_from_the_calls(phone):
     line, oak = phone.get("/jobs").json()["jobs"]
     prices = price_range(oak["found"], DAVE["rates"])
     assert oak["open"] == ["wires", "trunk"] and prices["low"] < 4500 < prices["high"]
+    assert [thing["note"] for thing in oak["other_things"]] == [NEST] and line["other_things"] == []
     assert "wires" in line["open"] and "call the utility" in line["warnings"]["wires"]
     assert phone.post(f"/jobs/{line['id']}/approve", json={"price": 2800, "with_crane": False}).status_code == 409
 
@@ -620,6 +623,55 @@ def test_a_broken_answer_from_the_ai_changes_nothing():
 
     live = asyncio.run(broken())
     assert live.list.found == {} and [event["type"] for event in live.model.sent] == ["response.item.create"] * 2
+
+
+NEST = "There is a wasp nest in the tree"
+
+
+def hear(*notes, item="haul", answer="Yes"):
+    """A call in which the customer also says these things, and the AI saves them with one answer."""
+
+    async def to_phone(_):
+        pass
+
+    async def save():
+        live = Call("en", to_phone, DAVE)
+        live.model = FakeModel()
+        live.pictures["d1"] = (None, 45)
+        form = {"items": [{"item": item, "answer": answer, "sure": True, "note": ""}] if item else [], "other_things": notes}
+        tool = {"type": "function_call", "call_id": "c1", "arguments": json.dumps(form)}
+        await live.handle_saving({"type": "response.output_item.done", "item": tool}, "d1")
+        return live.list
+
+    return asyncio.run(save())
+
+
+def test_the_owner_sees_other_things_and_they_change_nothing_else(phone):
+    log_in(phone)
+    plain, heard = hear(), hear(NEST)
+    assert heard.found == plain.found and heard.score() == plain.score() and heard.answers() == plain.answers()
+    job = storage.request_by_code(log_in(phone))
+    storage.update_request(job["id"], found=filmed(**OAK), answers=OAK)
+    before = owner.view(storage.load_request(job["id"]), DAVE)
+    server.keep(job, hear(NEST, item=None))  # a call with nothing else keeps the answers from before
+    after = owner.view(storage.load_request(job["id"]), DAVE)
+    assert after.pop("other_things") == [{"note": NEST, "second": 45}] and before.pop("other_things") == []
+    assert after == before
+    phone.post("/send")
+    with storage.database() as db:
+        assert NEST in db.execute("SELECT body FROM emails WHERE subject LIKE 'New film%'").fetchone()["body"]
+
+
+def test_other_things_from_an_earlier_film_stay(phone):
+    job = storage.request_by_code(log_in(phone))
+    server.keep(job, hear(NEST))
+    server.keep(storage.load_request(job["id"]), hear(NEST, "A pipe is buried near the trunk"))
+    assert [thing["note"] for thing in storage.load_request(job["id"])["other_things"]] == [NEST, "A pipe is buried near the trunk"]
+
+
+def test_other_things_are_short_and_few():
+    kept = hear(NEST, NEST.upper(), "  ", "long " * 100, *"abcdefgh").other_things
+    assert len(kept) == 5 and max(len(thing["note"]) for thing in kept) == 120
 
 
 def add_table_change(monkeypatch, tmp_path, change):

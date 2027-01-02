@@ -28,7 +28,7 @@ function drawFilm(job, card) {
   const video = make('video', undefined, film, { src: `jobs/${job.id}/video`, controls: true, playsInline: true, preload: 'metadata' });
   const note = make('p', '', film, { dir: 'auto' });
   video.ontimeupdate = () => {
-    const now = Object.values(job.found).filter((f) => video.currentTime >= f.second && video.currentTime < f.second + 4);
+    const now = [...Object.values(job.found), ...job.other_things].filter((f) => video.currentTime >= f.second && video.currentTime < f.second + 4);
     note.textContent = now.map((f) => f.note).join(' · ');
   };
   return video;
@@ -90,6 +90,12 @@ function drawOffer(job, card, draw) {
     const open = job.open.includes(name), guess = job.found.size?.guess;
     const pair = make('div', undefined, based, { className: open ? 'open' : '' });
     make('dt', job.labels[name], pair); make('dd', (name === 'size' && open && guess && `${guess}, the customer’s guess`) || job.answers[name] || 'Not answered', pair);
+  }
+  if (job.other_things.length) {
+    make('p', 'The customer also said', card, { className: 'small' });
+    const said = make('ul', undefined, card, { className: 'said' });
+    for (const thing of job.other_things) make('li', thing.note + (thing.second ? `, at ${clock(thing.second)}` : ''), said, { dir: 'auto' });
+    if (!job.price) make('p', 'This is not in the price. If it matters, change the price.', card, { className: 'small' });
   }
   if (!job.price && job.open.length) make('p', 'Still open: ' + job.open.map((name) => job.labels[name].toLowerCase()).join(', ') + '.', card, { className: 'warn' });
   const acts = make('div', undefined, card, { className: 'acts' });
