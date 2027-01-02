@@ -44,7 +44,7 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 2. He films. A live model watches and asks for what our table still needs: what's under the tree, the trunk, the way out, the stump and the wood. It tells him to stay away from wires.
 3. A second model picks answers from our table, and code refuses anything else. What isn't clear stays "Not sure". A score shows how much is done.
 4. The customer measures the height by steps and phone tilt, if the trunk looks sound and no wire came up. If not, he taps one of four heights by eye, marked as a guess.
-5. Code calculates the price, not the model: hours by size, more for each risky or open answer, times the owner's hourly rate *(assumption)*.
+5. Code calculates the price, not the model: hours by size, more for each risky or open answer, times the hourly rate the owner sets on his page *(assumption)*.
 6. The customer sees a range, like $2,000 to $4,000, as an estimate the owner confirms.
 7. The owner gets the suggested price, what it is based on and anything else the customer said, such as a wasp nest. He watches the film and answers the crane question.
 8. He approves the price, changes it, or calls to set a visit. An approved quote is emailed.
