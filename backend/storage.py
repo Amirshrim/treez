@@ -189,7 +189,11 @@ def keep_details(job):
 
 
 def _read(row):
-    return dict(row) | {"found": json.loads(row["found"]), "answers": json.loads(row["answers"])} if row else None
+    return (
+        dict(row) | {"found": json.loads(row["found"]), "answers": json.loads(row["answers"]), "other_things": json.loads(row["other_things"])}
+        if row
+        else None
+    )
 
 
 WITH_EMAIL = """SELECT requests.*, customer_name AS name, customer_phone AS phone, customer_address AS address, email
@@ -261,7 +265,7 @@ def update_request(number, **changes):
     with database() as db:
         if "found" in changes:
             changes["found"] = _put_aside(db, number, changes["found"])
-        values = [json.dumps(value) if isinstance(value, dict) else value for value in changes.values()]
+        values = [json.dumps(value) if isinstance(value, dict | list) else value for value in changes.values()]
         db.execute(f"UPDATE requests SET {', '.join(f'{column} = ?' for column in changes)} WHERE id = ?", (*values, number))
 
 

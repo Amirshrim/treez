@@ -151,7 +151,10 @@ class Call:
         """The saving model asks us to save an item; we save it and answer with what is still missing."""
         if event["type"] == "response.output_item.done" and event["item"]["type"] == "function_call":
             try:
-                for detail in json.loads(event["item"]["arguments"])["items"]:
+                form = json.loads(event["item"]["arguments"])
+                for note in form.get("other_things", []):
+                    self.list.add_other_thing(note, self.pictures.get(moment, (None, 0))[1])
+                for detail in form["items"]:
                     await self.save(detail, moment)
             except (ValueError, KeyError, TypeError) as error:  # the form allows only good answers, but we don't depend on it
                 print("The AI sent an answer we can't read, so we ask again:", error, flush=True)

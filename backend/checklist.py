@@ -10,6 +10,7 @@ from questions import FACTORS
 
 ITEMS = {item["id"]: item for item in json.loads(pathlib.Path(__file__).with_name("checklist.json").read_text())}
 FILMED = {name: item for name, item in ITEMS.items() if not item.get("measured")}  # what the live guide collects; height.py does the rest
+MOST_OTHER_THINGS = 5  # for each call, so a mistake of the AI can't flood the owner's page
 TRIES = 2  # how many times we come back to an item before leaving it to the owner
 
 
@@ -46,6 +47,7 @@ def score_of(found):
 class Checklist:
     def __init__(self):
         self.found = {}  # item id -> {"answer": from the table, "seen": what the AI chose, "clear": was it sure, "state": "ok" or "half", "note", "picture", "second"}
+        self.other_things = []  # what the customer said that no item covers: {"note", "second"}. Only for the owner to read
         self.tries = dict.fromkeys(FILMED, 0)  # how many times each item was given up
 
     def save(self, item, answer, sure, note, picture=None, second=0):
@@ -58,6 +60,13 @@ class Checklist:
             picture = None  # the customer said it, so a picture shows nothing
         self.found[item] = make_detail(item, answer, sure, note, picture, second)
         return True
+
+    def add_other_thing(self, note, second=0):
+        """Keeps one sentence for the owner. It never changes the price or the score."""
+        note = " ".join(str(note).split())[:120]
+        known = [thing["note"].lower() for thing in self.other_things]
+        if note and note.lower() not in known and len(known) < MOST_OTHER_THINGS:
+            self.other_things.append({"note": note, "second": second})
 
     def answers(self):
         return answers_of(self.found)

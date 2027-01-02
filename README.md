@@ -33,7 +33,7 @@ SQLite: businesses (link, rates) ──< requests (film, answers, price, PDF) >�
 
 ## How the AI is kept in check
 
-- **Listed answers only.** The model fills a strict form, and code refuses an answer that isn't in the table. The AI never sets a price or a height.
+- **Listed answers only.** Code refuses any other answer, and the AI never sets a price or height. A wasp nest she mentions goes to Dave.
 - **Unsure stays open.** Dave must answer it before he can approve. A film never proves that there are no wires: Dave clears them.
 - **Failures.** Starting a call is tried twice more. If the AI isn't available, she films without the guide and can still send. If a call breaks, the film and the answers so far are kept.
 - **Safety.** If the guide says "step back" or "climb", the server corrects it aloud. This word check can miss a sentence.
@@ -62,7 +62,7 @@ Every push is checked, and every change on main becomes a version. Deploying is 
 - The customer's film replaces the owner's voice recording of Second Look, our first product.
 - A live model that sees and speaks, on OpenAI. The AI tool suggested Gemini, then recordings.
 - The customer sees a price range right after filming. The AI tool had left it out.
-- Dave approves from the video with the AI's notes on it, also for a removal.
+- Dave approves from the video with the AI's notes, also for a removal. He also sees what the table doesn't cover.
 
 ## Tools and review log
 

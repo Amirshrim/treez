@@ -265,6 +265,9 @@ def keep(job, checklist):
     if checklist.found:
         score = int(checklist.score() + 0.5)
         storage.update_request(job["id"], found=checklist.found, answers=checklist.answers(), score=score)
+    known = job["other_things"]  # from an earlier call. They stay, because she may not say them again
+    if new := [thing for thing in checklist.other_things if thing["note"] not in [old["note"] for old in known]]:
+        storage.update_request(job["id"], other_things=known + new)
 
 
 async def listen(phone, talk):
