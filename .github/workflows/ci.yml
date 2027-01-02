@@ -1,11 +1,7 @@
-# Runs on GitHub for every pull request into main, and again after every change on main.
-# A pull request is only tested. A change on main that passes also becomes a new version, such as v7.
+# Runs on GitHub after every push, to any branch. A pull request shows the run of its newest push.
+# A branch is only tested. A change on main that passes also becomes a new version, such as v7.
 name: CI
-on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
+on: push
 
 env:
   IMAGE: ghcr.io/amirshrim/treez
