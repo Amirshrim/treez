@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parents[2] / "backend"))
 from film_check import Picture, check, listen
 
 recording = Path(sys.argv[1])
-photos = [Path(__file__).with_name(f"{name}.jpg") for name in ("wires", "tree", "house", "yard", "gate")]
+photos = [Path(__file__).with_name(f"{name}.jpg") for name in ("tree", "house", "yard", "gate")]
 pictures = [
     Picture(picture="data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode(), second=5 * number)
     for number, photo in enumerate(photos)

@@ -17,7 +17,6 @@ from price import price_range
 from test_backend import KAREN, OAK, SITE, film_and_send, filmed, last_code, log_in, log_in_as_owner
 
 EMILY = {"name": "Emily Carter", "email": "emily@example.com", "phone": "555 0148", "address": "12 Maple St"}
-READY = OAK | {"wires": "Near or touching"}
 NO_LOGIN = {"/company", "/user", "/requests", "/login", "/owner/code", "/owner/login", "/my/code", "/my/login"}
 SAMPLE = {
     "/jobs/{number}": {"answers": {"stump": "No"}},
@@ -66,7 +65,6 @@ ALL = sorted(set(routes()))
 
 
 def approve(phone, number, price=5000):
-    phone.post(f"/jobs/{number}", json={"utility_called": True})
     return phone.post(f"/jobs/{number}/approve", json={"price": price, "with_crane": False})
 
 
@@ -79,11 +77,11 @@ def test_nothing_opens_without_a_login(method, path):
 def test_a_number_of_someone_else_looks_like_one_that_does_not_exist(method, path):
     """Dave's job has everything: a film, pictures, a quote. Marcus and another customer get the same answer as for job 999."""
     path = path.replace("{item}", "trunk")
-    number = film_and_send(browser(), "dave", **READY)
+    number = film_and_send(browser(), "dave", **OAK)
     found = storage.load_request(number)["found"]
     found["trunk"]["picture"] = "data:image/jpeg;base64,AAAA"
     storage.update_request(number, found=found)
-    film_and_send(browser(), "ridge", EMILY, **READY)
+    film_and_send(browser(), "ridge", EMILY, **OAK)
     assert approve(owner("dave"), number).status_code == 200
     before = storage.load_request(number)
     mine, stranger = (customer(KAREN["email"]), customer(EMILY["email"])) if path.startswith("/my") else (owner("dave"), owner("ridge"))
@@ -96,16 +94,16 @@ def test_a_number_of_someone_else_looks_like_one_that_does_not_exist(method, pat
 
 def test_each_company_sees_only_its_own_requests():
     for company, one in (("dave", KAREN), ("ridge", KAREN), ("ridge", EMILY)):
-        film_and_send(browser(), company, one, **READY)
+        film_and_send(browser(), company, one, **OAK)
     assert [job["name"] for job in owner("dave").get("/jobs").json()["jobs"]] == ["Karen Hill"]
     assert [job["name"] for job in owner("ridge").get("/jobs").json()["jobs"]] == ["Emily Carter", "Karen Hill"]
 
 
 def test_each_company_has_its_own_rates_and_gets_its_own_emails():
     for company in ("dave", "ridge"):
-        film_and_send(browser(), company, **READY)
+        film_and_send(browser(), company, **OAK)
     dave, marcus = (owner(company).get("/jobs").json()["jobs"][0]["options"][0]["price"] for company in ("dave", "ridge"))
-    assert dave == 18 * 240 + 260 + 200 and marcus == 18 * 280 + 300 + 240
+    assert dave == 16 * 240 + 260 + 200 and marcus == 16 * 280 + 300 + 240
     with storage.database() as db:
         sent = db.execute("SELECT recipient, body FROM emails WHERE subject LIKE 'New film%'").fetchall()
     assert [email["recipient"] for email in sent] == [business["email"] for business in BUSINESSES]
@@ -113,9 +111,9 @@ def test_each_company_has_its_own_rates_and_gets_its_own_emails():
 
 
 def test_a_customer_sees_all_her_requests_and_only_hers():
-    first = film_and_send(browser(), "dave", **READY)
-    film_and_send(browser(), "ridge", **READY)
-    film_and_send(browser(), "ridge", EMILY, **READY)
+    first = film_and_send(browser(), "dave", **OAK)
+    film_and_send(browser(), "ridge", **OAK)
+    film_and_send(browser(), "ridge", EMILY, **OAK)
     log_in(browser(), "ridge")
     approve(owner("dave"), first)
     karen = customer("KAREN@example.com")
@@ -169,7 +167,7 @@ def test_what_a_company_types_does_not_become_the_customers_user():
     marcus = owner("ridge")
     marcus.post("/visits", json=KAREN | {"name": "Wrong", "phone": "1"})
     assert browser().post("/user", json={"email": KAREN["email"]}).json() == {"known": False}
-    number = film_and_send(browser(), "dave", **READY)
+    number = film_and_send(browser(), "dave", **OAK)
     assert storage.load_request(number)["name"] == "Karen Hill" and storage.find_customer(KAREN["email"])["phone"] == KAREN["phone"]
 
 
@@ -185,7 +183,7 @@ def test_quote_numbers_start_at_1_in_each_company(monkeypatch):
     draw = server.owner.draw_quote
     monkeypatch.setattr(server.owner, "draw_quote", lambda business, number, *rest: printed.append(number) or draw(business, number, *rest))
     for company in ("dave", "dave", "ridge"):
-        number = film_and_send(browser(), company, **READY)
+        number = film_and_send(browser(), company, **OAK)
         assert approve(owner(company), number).status_code == 200
     assert printed == ["1", "2", "1"]
 
@@ -213,7 +211,7 @@ def test_many_requests_at_once_stay_apart():
 def test_the_customers_range_uses_the_rates_of_the_company_she_asked():
     phone = browser()
     job = storage.request_by_code(log_in(phone, "ridge"))
-    found = filmed(**{name: answer for name, answer in READY.items() if name != "size"} | {"wires": "None", "trunk": "None seen"})
+    found = filmed(**{name: answer for name, answer in OAK.items() if name != "size"} | {"trunk": "None seen"})
     storage.update_request(job["id"], found=found)
     answer = phone.post("/height", json={"readings": [{"steps": 20, "base": -6, "top": 45}] * 2}).json()
     rates = [business["rates"] for business in BUSINESSES]
@@ -242,9 +240,8 @@ def test_nobody_can_film_over_a_companys_visit():
 
 
 def test_two_quick_taps_send_one_quote(monkeypatch):
-    number = film_and_send(browser(), **READY)
+    number = film_and_send(browser(), **OAK)
     dave, sent = owner("dave"), []
-    dave.post(f"/jobs/{number}", json={"utility_called": True})
     both = threading.Barrier(2, timeout=10)
     draw = server.owner.draw_quote
     monkeypatch.setattr(server.owner, "draw_quote", lambda *details: (both.wait(), draw(*details))[1])  # both got past the first check
@@ -259,7 +256,7 @@ def test_two_quick_taps_send_one_quote(monkeypatch):
 
 
 def test_a_quote_whose_email_failed_can_be_approved_again(monkeypatch):
-    number = film_and_send(browser(), **READY)
+    number = film_and_send(browser(), **OAK)
     dave = owner("dave")
     monkeypatch.setattr(mail, "is_real", lambda: True)
     monkeypatch.setattr(mail, "send", lambda *_: False)
@@ -269,7 +266,7 @@ def test_a_quote_whose_email_failed_can_be_approved_again(monkeypatch):
 
 
 def test_films_and_quotes_are_not_kept_by_the_browser():
-    number = film_and_send(browser(), **READY)
+    number = film_and_send(browser(), **OAK)
     dave = owner("dave")
     approve(dave, number)
     for path in (f"/jobs/{number}/video", f"/jobs/{number}/quote.pdf"):

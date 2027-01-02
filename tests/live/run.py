@@ -100,7 +100,6 @@ with sync_playwright() as p:
         print("Video:", owner.evaluate("[document.querySelector('video').currentTime, document.querySelector('.film p').textContent]"))
     owner.screenshot(path=results / "owner.png", full_page=True)
     print("Prices:", owner.evaluate("[...document.querySelectorAll('.option')].map((o) => o.innerText)"))
-    print("Warnings:", owner.evaluate("[...document.querySelectorAll('.warn')].map((w) => w.textContent)"))
     (results / "log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1))
     for i, line in enumerate(log):  # the last state of each sentence
         if i + 1 == len(log) or not log[i + 1][1].startswith(line[1][:12] or "?"):

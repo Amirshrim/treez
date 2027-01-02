@@ -102,15 +102,6 @@ function buildYard(canvas) {
   [-2.8, 0].forEach((x) => { box(1.9, 1.7, 0.1, '#ffffff', x, 2.5, 3.52, house); box(1.6, 1.4, 0.14, '#8ec7dc', x, 2.5, 3.54, house); box(0.09, 1.4, 0.18, '#ffffff', x, 2.5, 3.55, house); });
   for (let i = 0; i < 6; i++) add(blob(0.55 + rnd() * 0.3, 1), greens[i % 5], -4 + i * 1.02, 0.4, 4.3, house);
 
-  // Power lines on the right, close to the branches
-  const pole = '#8a6a4c';
-  [-30, 30].forEach((z) => { const y = groundY(8.3); add(new T.CylinderGeometry(0.16, 0.22, 14, 8), mat(pole), 8.3, y + 7, z); box(2.6, 0.2, 0.2, pole, 8.3, y + 12.6, z); });
-  [-1.1, 0, 1.1].forEach((dx) => {
-    const mid = new T.Vector3(8.3 + dx, 7.9, 0), ends = [-30, 30].map((z) => new T.Vector3(8.3 + dx, 10.8, z));
-    const curve = new T.QuadraticBezierCurve3(ends[0], mid, ends[1]);
-    add(new T.TubeGeometry(curve, 40, 0.045, 5), new T.MeshBasicMaterial({ color: col('#23302a') }));
-  });
-
   // Fence with a gate opening, along the right side
   const FX = 15, GATE = [6.6, 8.0];
   for (let z = -26; z < 30; z += 0.46) {

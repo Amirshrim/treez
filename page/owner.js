@@ -122,7 +122,7 @@ function drawAnswers(job, card, video, draw) {
   if (card.hidden) return;
   make('h2', 'Change anything', card);
   const list = make('div', undefined, card);
-  const change = (answers, called = job.utility_called) => ask(`jobs/${job.id}`, { answers, utility_called: called }).then((fresh) => { if (fresh) { delete chosen[job.id]?.price; draw(fresh); } });
+  const change = (answers) => ask(`jobs/${job.id}`, { answers }).then((fresh) => { if (fresh) { delete chosen[job.id]?.price; draw(fresh); } });
   for (const name of Object.keys(job.labels)) {
     const item = job.found[name], row = make('div', undefined, list, { className: 'row' + (job.open.includes(name) ? ' open' : '') });
     if (item?.picture) make('img', undefined, row, { src: item.picture, alt: 'What the customer filmed' }); else make('i', '–', row);
@@ -138,12 +138,6 @@ function drawAnswers(job, card, video, draw) {
     pick.value = job.answers[name] || '';
     pick.onchange = () => pick.value && change({ [name]: pick.value });
     if (name === 'size') make('button', 'Measure it', side, { className: 'at', type: 'button' }).onclick = () => tryHeight((groups) => groups.length === 1 && change({ size: groups[0] }));
-    if (job.warnings[name]) make('p', job.warnings[name], side, { className: 'warn' });
-    if (name === 'wires' && job.answers.wires !== 'None') {
-      const label = make('label', undefined, side, { className: 'check' });
-      make('input', undefined, label, { type: 'checkbox', checked: job.utility_called }).onchange = (e) => change({}, e.target.checked);
-      label.append('I called the utility');
-    }
   }
   if (job.price_hidden) return;
   const option = Math.min(chosen[job.id]?.option || 0, job.options.length - 1);

@@ -1,6 +1,6 @@
-"""Reads decision_table.json, the same table as in SecondLook, and knows what each answer means.
+"""Reads decision_table.json, grown from the one in SecondLook, and knows what each answer means.
 
-"answers" is always a dictionary of factor id to answer, such as {"wires": "None"}.
+"answers" is always a dictionary of factor id to answer, such as {"trunk": "None seen"}.
 """
 
 import json
@@ -19,13 +19,4 @@ def keep_valid(answers: dict[str, str]) -> dict[str, str]:
         name: answer
         for name, answer in answers.items()
         if name in FACTORS and answer in FACTORS[name]["answers"] and not (is_trim and FACTORS[name]["on_a_trim"] == "never")
-    }
-
-
-# Finds the warning that belongs to each risky answer. The one about wires ends when the utility was called.
-def warnings(answers: dict[str, str], utility_called: bool) -> dict[str, str]:
-    return {
-        name: FACTORS[name]["warn"][answer]
-        for name, answer in answers.items()
-        if answer in FACTORS[name].get("warn", {}) and not (name == "wires" and utility_called)
     }

@@ -9,7 +9,7 @@ A tree company's customer films the tree with a live AI guide and sees a price r
 | Open | http://localhost:8100/?company=dave | http://localhost:8100/owner.html |
 | Sign in | any email; the code is on the page | `dave@example.com`; the code is in the terminal |
 
-Dave starts with two jobs from the owners' calls (T1 02:56, T1 08:49). A new company joins at `/signup.html`.
+Dave starts with two jobs from the owners' calls (T1 02:56, T2 01:36). Companies and rates: `backend/businesses.json`.
 **Real AI:** copy `.env.example` to `.env`, add an OpenAI key, and run `uv run --env-file .env backend/server.py`. A phone needs https: `cloudflared tunnel --url http://127.0.0.1:8100`.
 
 ## Architecture and data
@@ -23,7 +23,7 @@ SQLite: businesses (link, rates) ──< requests (film, answers, price, PDF) >�
 | Where | What | Language |
 |---|---|---|
 | `backend/server.py`, `customers.py`, `my_requests.py` | The customer's side | Python |
-| `backend/owner.py`, `visit.py`, `signup.py`, `payment.py`, `quote.py`, `pdf.py`, `mail.py` | The company's side: visits, sign-up, test payment, quotes, emails | Python |
+| `backend/owner.py`, `visit.py`, `quote.py`, `pdf.py`, `mail.py` | The company's side: visits, rates, quotes, emails | Python |
 | `backend/call.py`, `prompts.py`, `film_check.py`, `saved_call.py` | The live call, its instructions, the check of a visit's film, a call without a key | Python |
 | `backend/checklist.py`, `height.py`, `questions.py`, `price.py` | Answers, score, height and price, from `decision_table.json` | Python, JSON |
 | `backend/storage.py`, `tables/`, `logins.py`, `limits.py`, `uploads.py` | The database, codes, limits, films | Python, SQL |
@@ -34,10 +34,10 @@ SQLite: businesses (link, rates) ──< requests (film, answers, price, PDF) >�
 ## How the AI is kept in check
 
 - **Listed answers only.** Code refuses any other answer, and the AI never sets a price or height. A wasp nest she mentions goes to Dave.
-- **Unsure stays open.** Dave must answer it before he can approve. A film never proves that there are no wires: Dave clears them.
+- **Unsure stays open.** Dave must answer it before he can approve. It doesn't check for wires (Amir's decision).
 - **Failures.** Starting a call is tried twice more. If the AI isn't available, she films without the guide and can still send. If a call breaks, the film and the answers so far are kept.
 - **Safety.** If the guide says "step back" or "climb", the server corrects it aloud. This word check can miss a sentence.
-- **Saved responses.** `saved_call.json` comes from two real calls. CI runs the whole flow on it.
+- **Saved responses.** `saved_call.json` comes from two real calls, shortened. CI runs the whole flow on it.
 - **Getting worse.** We keep the AI's answer next to Dave's, so his corrections would show it. Nothing counts them yet.
 
 **Cost:** about 12 cents for a 95-second film, measured. **At 1,000 companies** with 40 films a month (assumption): about $4,800 a month, against $30,000 in payments. One server with SQLite was enough in a simulation. It would need a large disk, a mail service and a higher daily AI limit (now 20 uses).
@@ -81,4 +81,4 @@ The first three were in prototypes, before this repository's first commit.
 
 ## Time and what's next
 
-Started 11:26 on 2026-12-31 (Israel time), about 9 hours so far: 5 on Second Look, 4 on treez. **Cut:** a native iPhone app, booking, real payments. **Breaks first:** the height, because steps and slopes vary. **Next week:** film real trees with both owners and compare with what they find on site.
+Started 11:26 on 2026-12-31 (Israel time), about 9 hours so far: 5 on Second Look, 4 on treez. **Cut:** an iPhone app, booking, company sign-up and payment. **Breaks first:** the height, because steps and slopes vary. **Next week:** film real trees with both owners and compare with what they find on site.
