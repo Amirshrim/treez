@@ -55,7 +55,7 @@ Every push is checked, and every change on main becomes a version. Deploying is 
 | Health check over https | 0 on the mock | 5 |
 | [Rollback](https://github.com/Amirshrim/treez/actions/runs/53301021359) to the older version | v18: 13 on the mock | 10 |
 
-**Merge to live:** about 66, 41 for CI and 25 for the whole deploy run, plus the wait for someone to start it. 0 is under a second. The cold run is the first on main: no caches, fewer tests. Caches keep packages, types and image layers. GitHub's free plan can't block merging a failing pull request in a private repository.
+**Merge to live:** about 66, 41 for CI and 25 for the whole deploy run, plus the wait for someone to start it. 0 is under a second. The cold run is the first on main: no caches, fewer tests. Caches keep packages, types and image layers. GitHub shows a failed check on a pull request, but main isn't protected, so it can still be merged.
 
 ## Amir's decisions
 
@@ -70,14 +70,12 @@ Claude Code, as separate agents: product, PRD, pipeline, review, and one that ru
 
 | What the AI got wrong | How it was caught | Fix |
 |---|---|---|
-| Its "live" guide played recorded sentences | Amir, asking what the recordings were | `fca51a7` |
-| The guide's voice was silent in his browser | Amir, filming a plant in his office | `fca51a7` |
-| After the film, the customer saw no price range | Amir, testing on his iPhone | `fca51a7` |
+| The tree's height was the AI's guess. Now code calculates it | Amir, doubting the height | `2509d8e` |
+| The film of a real tree gave no price range | Amir, filming it on his iPhone | `a171e9b` |
+| This README didn't explain the two sides | Amir, reading it | `39c63ad` |
 | The guide said 15 meters, and 60 to 80 ft was saved | An agent, reading a real call | `ba36f88` |
 | She saw up to $5,100, and Dave's price was $5,320 | An agent, comparing both pages | `3d63795` |
 | An answer given just before Finish was lost | An agent, reading the log | `ec694a0` |
-
-The first three were in prototypes, before this repository's first commit.
 
 ## Time and what's next
 
