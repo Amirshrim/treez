@@ -59,7 +59,6 @@ function openJob(job) {
 // The suggested price, what it is based on, and the three things the owner can do
 function drawOffer(job, card, draw) {
   card.replaceChildren();
-  const first = job.name.split(' ')[0];
   make('p', job.price ? `The quote for ${job.name} is out.` : job.price_hidden ? `The film for ${job.name} is in.` : `Hi ${company.owner}! The film for ${job.name} is in. This is the suggested price:`, card, { className: 'hello' });
   if (job.price_hidden) {
     make('h1', `${job.open.length} to answer`, card);
@@ -107,7 +106,7 @@ function drawOffer(job, card, draw) {
     if (!job.price_hidden) make('button', editing.has(job.id) ? 'Done' : 'Edit', acts, { className: 'go second', type: 'button' }).onclick = () => edit(!editing.has(job.id));
   }
   // A visit is agreed on the phone. Without a number, by email
-  make('a', job.phone ? `Call ${first}` : `Email ${first}`, acts, { className: 'go second', href: job.phone ? `tel:${job.phone.replace(/[^+\d]/g, '')}` : `mailto:${job.email}` });
+  make('a', job.phone ? 'Call' : 'Email', acts, { className: 'go second', href: job.phone ? `tel:${job.phone.replace(/[^+\d]/g, '')}` : `mailto:${job.email}` });
 }
 
 // Every answer with its picture and its moment in the film, and the owner's own price
@@ -186,8 +185,10 @@ function drawList(jobs) {
   if (payment.open) {
     const mine = `${location.origin}/?company=${payment.link}`;
     make('a', mine, share, { href: mine });
-    make('p', `Open until ${new Date(payment.paid_until * 1000).toLocaleDateString('en-US', { dateStyle: 'long' })}.`, share, { className: 'soft' });
-    if (payment.can_pay) make('a', `Add ${payment.days} days`, share, { className: 'go', href: 'signup.html#pay' });
+    if (payment.can_pay) { // its last week
+      make('p', `Open until ${new Date(payment.paid_until * 1000).toLocaleDateString('en-US', { dateStyle: 'long' })}.`, share, { className: 'soft' });
+      make('a', `Add ${payment.days} days`, share, { className: 'go', href: 'signup.html#pay' });
+    }
   } else make('p', 'You get a link for your customers when you open it.', share, { className: 'soft' });
   make('a', 'Change my rates', share, { className: 'quiet', href: 'signup.html#rates' });
   const known = make('div', undefined, $('page'), { className: 'panel white' });

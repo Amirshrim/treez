@@ -80,7 +80,7 @@ $('lang').onclick = () => { language = language === 'he' ? 'en' : 'he'; drawLang
 // ---------- Camera ----------
 const ARC = 2 * Math.PI * 28;
 for (const id of ['arc', 'arc2']) { $(id).style.strokeDasharray = ARC; $(id).style.strokeDashoffset = ARC; }
-let clockStart = 0, talkTimer, wakeLock, seen = {}; // seen: a picture of each moment the AI saved something
+let clockStart = 0, talkTimer, wakeLock, alone = false, seen = {}; // alone: filming without the guide. seen: a picture of each moment the AI saved something
 async function startFilming() {
   if (call) return;
   $('next').textContent = 'Opening the camera…';
@@ -88,7 +88,7 @@ async function startFilming() {
   try { await call.start(language, $('video'), $('voice'), example); }
   catch (e) { call.stop(e.name === 'NotAllowedError' ? 'Allow the camera and the microphone, then tap again' : e.name === 'NotFoundError' ? 'No camera was found' : 'The camera did not open. Tap to try again'); return; }
   if (call.over) return;
-  found = {}; score = 0; range = null; seen = {}; mayMeasure = false; clockStart = performance.now();
+  found = {}; score = 0; range = null; seen = {}; alone = false; mayMeasure = false; clockStart = performance.now();
   $('line').textContent = language === 'he' ? 'מתחברים…' : 'Connecting…'; $('mute').textContent = 'Mute me'; $('mute').setAttribute('aria-pressed', false);
   $('say').dir = language === 'he' ? 'rtl' : 'ltr';
   $('video').hidden = false; $('yard').hidden = true;
@@ -100,6 +100,7 @@ function onMessage(message) {
     $('line').textContent = message.caption; $('say').classList.add('talk');
     clearTimeout(talkTimer); talkTimer = setTimeout(() => $('say').classList.remove('talk'), 1200);
   }
+  if (message.alone) { alone = true; $('line').textContent = message.alone; }
   if (message.example) $('example').hidden = false;
   if (message.picture) { seen[message.picture] = takePicture(); call.sendPicture(message.picture, seen[message.picture]); }
   if (message.found) {
@@ -170,8 +171,8 @@ function drawEstimate() {
 }
 function showResult(problem) {
   show('result'); $('result').scrollTop = 0;
-  $('sub').textContent = problem ? `${problem} Your film is safe, and you can still send it.` : `Details collected, out of 100. ${owner} checks it, then sends the price.`;
-  $('headline').textContent = score >= 80 ? `${owner} has everything` : score >= 50 ? 'A good start' : `${owner} will need more`;
+  $('sub').textContent = problem ? `${problem} Your film is safe, and you can still send it.` : alone ? `${owner} watches it, then sends the price.` : `Details collected, out of 100. ${owner} checks it, then sends the price.`;
+  $('headline').textContent = alone ? 'Your film is ready' : score >= 80 ? 'A great film' : score >= 50 ? 'A good start' : `${owner} will need more`;
   $('score2').textContent = Math.round(score);
   $('arc2').style.strokeDashoffset = ARC;
   requestAnimationFrame(() => requestAnimationFrame(() => ($('arc2').style.strokeDashoffset = ARC * (1 - score / 100))));
@@ -189,8 +190,8 @@ let film = null; // the last call's video
 $('send').onclick = async () => {
   $('send').disabled = true; $('send').textContent = 'Sending your video…';
   const video = await film;
-  if (video?.size) await send('PUT', 'video', video, video.type.split(';')[0]); // without a video the owner still gets the pictures
-  const [ok, answer] = await send('POST', 'send');
+  const [saved, why] = video?.size ? await send('PUT', 'video', video, video.type.split(';')[0]) : [false, 'There is no film. Film again'];
+  const [ok, answer] = saved || !alone ? await send('POST', 'send') : [false, why]; // after a guided call the owner still gets the pictures
   if (!ok) { $('send').disabled = false; $('send').textContent = answer; return; }
   $('send').innerHTML = icon('tick') + `Sent. ${owner} will email your quote`; $('again').hidden = true; $('mine').hidden = false;
   const shades = ['#3f8f3a', '#ff6a2b', '#ffc02e', '#62ad45'];

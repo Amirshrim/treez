@@ -11,6 +11,10 @@ LANGUAGES = {
 }
 CLOSING = {"he": "זהו, יש לי את כל מה שצריך. תודה! אפשר ללחוץ על סיום.", "en": "That's everything I need. Thank you! You can tap Finish."}
 MOVING_ON = {"he": "לא נורא, ממשיכים.", "en": "No problem, let's move on."}
+FILM_ALONE = {
+    "he": "המדריכה לא זמינה כרגע. צלמו את העץ, את מה שמסביב ואת הדרך לרחוב, ותגידו מה צריך לעשות. בסוף לחצו על Finish.",
+    "en": "The guide isn't available now. Film the tree, what is around it and the way to the street, and say what you need. Then tap Finish.",
+}
 SAFE_LINE = {"he": "רגע, נשארים במקום. אפשר להתקרב עם הזום.", "en": "Wait, stay where you are. You can zoom in instead."}
 GREETING = {"he": "היי! אני אלווה אתכם.", "en": "Hi! I'll guide you."}
 

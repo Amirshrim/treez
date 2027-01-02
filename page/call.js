@@ -1,5 +1,6 @@
 // The live call. It also keeps the video for the owner. Camera and sound go straight to OpenAI's live model over WebRTC.
 // The backend sets it up and sends us what to show: captions, details that were found, and the next item.
+const MAX_ALONE = 180_000; // milliseconds of a film without the guide, as long as a call
 class LiveCall {
   // onMessage gets the backend's messages, onEnd is called once when the call is over
   constructor(onMessage, onEnd) { this.onMessage = onMessage; this.onEnd = onEnd; }
@@ -26,7 +27,7 @@ class LiveCall {
 
     this.peer = new RTCPeerConnection();
     this.peer.ontrack = (e) => { voice.srcObject = e.streams[0] || new MediaStream([e.track]); voice.play().catch(() => {}); };
-    this.peer.onconnectionstatechange = () => { if (this.peer.connectionState === 'failed') this.stop('The connection was lost.'); };
+    this.peer.onconnectionstatechange = () => { if (this.peer.connectionState === 'failed') this.lost(); };
     for (const track of this.stream.getTracks()) this.peer.addTrack(track, this.stream);
     this.peer.createDataChannel('oai-events');
     await this.peer.setLocalDescription(await this.peer.createOffer());
@@ -37,17 +38,21 @@ class LiveCall {
   connect(language, offer) {
     this.backend = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/call`);
     this.backend.onopen = () => this.backend.send(JSON.stringify({ language, offer }));
-    this.backend.onclose = () => this.stop('The connection was lost.');
+    this.backend.onclose = () => this.lost();
     this.backend.onmessage = async (e) => {
       if (this.over) return;
       const message = JSON.parse(e.data);
       if (message.problem) this.stop(message.problem);
       else if (message.ended) this.stop();
+      else if (message.alone) { this.alone = true; setTimeout(() => this.stop(), MAX_ALONE); this.onMessage(message); }
       else if (message.answer) {
         try { await this.peer.setRemoteDescription({ type: 'answer', sdp: message.answer }); } catch { this.stop('The call could not start.'); }
       } else this.onMessage(message);
     };
   }
+
+  // Without the guide, the film doesn't need the connection
+  lost() { if (!this.alone) this.stop('The connection was lost.'); }
 
   // this.video becomes the finished film once the call stops. iPhones record mp4, Chrome records webm
   record() {

@@ -4,9 +4,11 @@ import re
 import shutil
 import sqlite3
 from base64 import b64encode
+from types import SimpleNamespace as Thing
 
 import pytest
 from fastapi.testclient import TestClient
+from openai import OpenAIError
 
 import call
 import film_check
@@ -267,17 +269,36 @@ def test_the_list_is_light_and_each_picture_has_its_own_address(phone):
     assert phone.get(f"/{address}").content == b"a tree" and phone.get(f"/jobs/{number}/pictures/crane").status_code == 404
 
 
-@pytest.mark.parametrize("change", ["no login", "other site", "all used", "busy", "owner"])
-def test_who_may_not_call(phone, change, monkeypatch):
+@pytest.mark.parametrize("change", ["no login", "other site", "busy", "owner"])
+def test_who_may_not_call(phone, change):
     if change == "owner":
         log_in_as_owner(phone)
     elif change != "no login":
         log_in(phone)
-    monkeypatch.setitem(limits.LIMITS, "all AI", (0 if change == "all used" else 1, limits.DAY))
     server.filming.update({1} if change == "busy" else {})
     headers = SITE | ({"origin": "https://evil.test"} if change == "other site" else {})
     with phone.websocket_connect("wss://testserver/call", headers=headers) as line:
         assert "problem" in line.receive_json()
+
+
+@pytest.mark.parametrize("why", ["all used", "no answer"])
+def test_she_films_alone_when_the_ai_is_not_available(phone, why, monkeypatch):
+    monkeypatch.setitem(limits.LIMITS, "all AI", (0 if why == "all used" else 1, limits.DAY))
+
+    async def refuse(**_):
+        raise OpenAIError("no answer")
+
+    monkeypatch.setattr(call, "AsyncOpenAI", lambda: Thing(live=Thing(create=refuse)))
+    log_in(phone)
+    with phone.websocket_connect("wss://testserver/call", headers=SITE) as line:
+        line.send_json({"language": "en", "offer": "offer sdp"})
+        assert "tap Finish" in line.receive_json()["alone"]
+    assert not server.filming
+    assert phone.put("/video", content=b"film", headers={"content-type": "video/mp4"}).status_code == 200
+    assert phone.post("/send").status_code == 200
+    log_in_as_owner(phone)
+    job = phone.get("/jobs").json()["jobs"][0]
+    assert job["has_video"] and "wires" in job["open"]
 
 
 def test_a_call_fills_the_checklist(phone, monkeypatch):

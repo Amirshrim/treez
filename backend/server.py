@@ -31,6 +31,7 @@ from checklist import ITEMS, answers_of, score_of
 from customers import User, details_of
 from height import GROUPS, LOOKS_LIKE, Reading, guess_detail, height_detail, may_measure, measure
 from price import price_range
+from prompts import FILM_ALONE
 from sample_jobs import add_sample_jobs
 from saved_call import SavedCall, keep_sample_film, no_key
 from uploads import MAX_PICTURE, PICTURE_START, receive_video
@@ -213,7 +214,7 @@ async def call(phone: WebSocket):
     elif job["id"] in filming:
         problem = "This film is being made on another phone right now."
     else:
-        problem = None if no_key() else ai_problem(job)
+        problem = None
     if job is None or problem:
         await phone.send_json({"problem": problem})
         await phone.close()
@@ -223,6 +224,10 @@ async def call(phone: WebSocket):
     try:
         start = await phone.receive_json()
         talk = (SavedCall if no_key() else Call)(start.get("language"), phone.send_json, find_business(job["business"]))
+        if not no_key() and (used_up := ai_problem(job)):
+            print("A film without the guide:", used_up, flush=True)
+            await phone.send_json({"alone": FILM_ALONE[talk.language]})
+            return
         running = asyncio.create_task(talk.run(start["offer"]))
         listening = asyncio.create_task(listen(phone, talk))
         await asyncio.wait([running, listening], return_when=asyncio.FIRST_COMPLETED)
@@ -241,7 +246,7 @@ async def call(phone: WebSocket):
         print("The phone disconnected", flush=True)
     except OpenAIError as error:
         print("OpenAI refused the call:", error, flush=True)
-        await phone.send_json({"problem": "The live model isn't available right now."})
+        await phone.send_json({"alone": FILM_ALONE[talk.language]})
     finally:
         filming.remove(job["id"])
 
