@@ -24,24 +24,24 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 
 | Must have | Evidence |
 |---|---|
-| **1. A page for the customer,** with a user and a code by email | "The ones I lose, I don't know I lost them" (T1 01:15). The page: *assumption* |
+| **1. A page for the customer,** with a code by email | "The ones I lose, I don't know I lost them" (T1 01:15). Page: *assumption* |
 | **2. A guided film** of wires, base, trunk, gate and way out | "gate, drag, what's under it, can you see the whole trunk" (T1 07:50) |
 | **3. A checked list, a score and a price range** | "People want it right then" (T1 02:39). Score and range: *assumption* |
 | **4. Questions about the stump and the wood** | "I thought that included the stump" (T1 05:23, #17); "Wood is the problem." (T1 07:04) |
-| **5. A business user for the owner,** to approve, change or call | "is this a 500-dollar job or a 5,000-dollar job, before I drive out" (T1 08:49) |
-| **6. Filming on a visit,** without a guide | "in the driveway, in under two minutes" (T2 07:29). One film is fast enough: *assumption* |
+| **5. A business user for the owner,** to approve or change | "is this a 500-dollar job or a 5,000-dollar job, before I drive out" (T1 08:49) |
+| **6. Filming on a visit,** without a guide | "in the driveway, in under two minutes" (T2 07:29). |
 
 | Won't have | Why |
 |---|---|
-| A quote the owner didn't approve | Photos burned both owners (T1 08:49, T2 05:11) |
-| The words "no wires" | The app can only say it didn't see any (T1 08:49) |
-| Booking, invoices, Android | T2 won't replace Jobber (07:29). One iPhone first: *assumption* |
+| Unapproved quotes | Photos burned both owners (T1 08:49, T2 05:11) |
+| The words "no wires" | The app only knows what it saw (T1 08:49) |
+| Booking, invoices, Android | T2 keeps Jobber (07:29). iPhone first: *assumption* |
 
 ## 4. The core workflow
 
 1. The customer signs in on the landing page, picks the guided film and gets a code by email.
 2. He films. A live model watches and asks for what our table still needs: wires, what's under the tree, the trunk, the way out, the stump and the wood.
-3. A second model picks answers from our table, and code refuses anything else. What isn't clear stays "Not sure". The app shows a score, such as 80%.
+3. A second model picks answers from our table, and code refuses anything else. What isn't clear stays "Not sure". A score shows how much is done.
 4. The customer measures the height by steps and phone tilt, if no wires were seen and the trunk looks sound. If not, he taps one of four heights by eye, marked as a guess.
 5. Code calculates the price, not the model: hours by size, more for each risky or open answer, times the owner's hourly rate *(assumption)*.
 6. The customer sees a range, like $2,000 to $4,000, as an estimate the owner confirms.
@@ -49,15 +49,15 @@ T1 is the solo owner in Ohio, T2 the owner of an 8-person company in North Carol
 8. He approves the price, changes it, or calls to set a visit. An approved quote is emailed.
 9. On a visit, he or his salesman films. An agent checks the film against the same table and asks only what is missing before a price. If it fails, he records by voice.
 
-**When the model fails,** the answers so far are saved and the film stays on the phone.
+**When the model fails,** the answers so far are saved. If it isn't available at all, the customer films without the guide and the owner fills in the answers.
 
-**Tested so far.** The whole flow ran in a browser without real models, an earlier version with them on a test video. Not tested: a real tree on a phone, real emails or a real customer.
+**Tested so far.** We filmed a real tree on our own iPhone with the live model. The owner got the film and answers, but no range came out. Not tested: the fix on a phone, real emails, real payment, a visit in under two minutes or a real customer.
 
 ## 5. Price and the first ten customers
 
 **$30 a month for the owner, free for his customer** *(assumption)*. T1 won't pay "100 a month for another app" (08:23). T2's "couple hundred a month" was for stopping bad removals (07:55).
 
-**The first ten** *(assumption)*. We start with the two owners from the calls. A company signs up by itself with its own rates, and sees only what was sent to it. The first month is free, because T2 said "show me it working on our jobs first" (07:55). In that month he still drives out before he approves, and we compare. Then we ask him for the next owner. For now the payment is only a test.
+**The first ten** *(assumption)*. We start with the two owners from the calls. A company signs up by itself with its own rates, and sees only what was sent to it. The first month is free, because T2 said "show me it working on our jobs first" (07:55). That month he still drives out before he approves, and we compare. Then we ask him for the next owner.
 
 ## 6. How we would know it works
 
